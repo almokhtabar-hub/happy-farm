@@ -254,7 +254,7 @@ function drawTile(i,now){
 /* ---------- UI ---------- */
 var toastT;
 function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){e.classList.remove('on')},1900)}
-function floatAt(i,t,dy){var c=pos(i);var e=document.createElementNS('http://www.w3.org/2000/svg','text');e.setAttribute('class','fl');e.setAttribute('x',c.x);e.setAttribute('y',c.y+(dy==null?6:dy));e.textContent=t;$('floats').appendChild(e);setTimeout(function(){e.remove()},1400)}
+function floatAt(i,t,dy){var c=pos(i);var e=document.createElementNS('http://www.w3.org/2000/svg','text');e.setAttribute('class','fl');e.setAttribute('direction','ltr');e.setAttribute('style','unicode-bidi:isolate');e.setAttribute('x',c.x);e.setAttribute('y',c.y+(dy==null?6:dy));e.textContent=t;$('floats').appendChild(e);setTimeout(function(){e.remove()},1400)}
 function hud(){
   $('coins').textContent=n(S.coins);$('lvl').textContent=n(S.level);
   var nd=need(S.level);$('xpfill').style.width='calc('+Math.min(100,S.xp/nd*100)+'% - 4px)';
@@ -290,12 +290,12 @@ function ask(title,text,ok,fn){showMid('<div class="dlg"><h2>'+title+'</h2><p>'+
 function plantAt(i){
   var p=S.plots[i];var c=CROPS[S.seed];
   if(S.coins<c.seed){shake();sfx();toast('فلوسك مش كفاية للبذور دي');return}
-  S.coins-=c.seed;p.c=S.seed;p.t=Date.now();sfx('plant');floatAt(i,'-'+n(c.seed));
+  S.coins-=c.seed;p.c=S.seed;p.t=Date.now();sfx('plant');floatAt(i,'−'+n(c.seed));
   sig[i]=null;drawTile(i,Date.now());gainXp(1);hud();save();
 }
 function harvestAt(i){
   var p=S.plots[i],c=CROPS[p.c];S.inv[p.c]=(S.inv[p.c]||0)+1;p.c=-1;p.t=0;
-  sfx('harvest');floatAt(i,'+'+n(c.xp)+' خبرة',0);sig[i]=null;drawTile(i,Date.now());gainXp(c.xp);hud();save();
+  sfx('harvest');floatAt(i,'خبرة +'+n(c.xp),0);sig[i]=null;drawTile(i,Date.now());gainXp(c.xp);hud();save();
 }
 function tap(i){
   var p=S.plots[i],now=Date.now();
@@ -338,7 +338,7 @@ function openBarn(){
 
 $('scene').addEventListener('click',function(e){var t=e.target.closest('.tile');if(t)tap(+t.dataset.i)});
 $('bMarket').onclick=openMarket;$('bBarn').onclick=openBarn;
-$('bAll').onclick=function(){var now=Date.now(),k=0,xp=0;for(var i=0;i<25;i++){var p=S.plots[i];if(p.u&&stageOf(p,now)===3){var c=CROPS[p.c];S.inv[p.c]=(S.inv[p.c]||0)+1;p.c=-1;p.t=0;k++;xp+=c.xp;sig[i]=null;drawTile(i,now);floatAt(i,'+'+n(c.xp)+' خبرة',0)}}
+$('bAll').onclick=function(){var now=Date.now(),k=0,xp=0;for(var i=0;i<25;i++){var p=S.plots[i];if(p.u&&stageOf(p,now)===3){var c=CROPS[p.c];S.inv[p.c]=(S.inv[p.c]||0)+1;p.c=-1;p.t=0;k++;xp+=c.xp;sig[i]=null;drawTile(i,now);floatAt(i,'خبرة +'+n(c.xp),0)}}
   if(!k){toast('مفيش حاجة جاهزة للحصاد لسه');return}sfx('harvest');gainXp(xp);hud();save();toast('حصدت '+n(k)+' محصول، شوفهم في المخزن')};
 $('bSound').onclick=function(){S.snd=!S.snd;save();hud();tone(660,.12);toast(S.snd?'الصوت شغال':'الصوت مكتوم')};
 $('chipX').onclick=function(){S.seed=-1;save();hud()};
