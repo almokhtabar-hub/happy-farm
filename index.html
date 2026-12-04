@@ -2061,7 +2061,7 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
     ['الجيران', 'Neighbours'], ['كودك (ابعته لصاحبك)', 'Your code (send it to a friend)'], ['ابعت لينك الإضافة', 'Share add link'], ['عندك كود صاحبك؟', "Have a friend's code?"], ['ضيف', 'Add'], ['طلبات جيران', 'Neighbour requests'], ['في انتظار الرد', 'Waiting for reply'], ['جيرانك', 'Your neighbours'], ['اقبل', 'Accept'], ['زور', 'Visit'],
     ['بعتّله طلب. أول ما يقبل هتبقوا جيران', "Request sent. You'll be neighbours once they accept"], ['بقيتوا جيران', 'You are neighbours now'], ['الكود ده مش موجود', 'That code does not exist'], ['ده كودك انت', 'That is your own code'], ['اكتب كود الصاحب', "Type your friend's code"], ['اتنسخ اللينك', 'Link copied'],
     ['الإعدادات', 'Settings'], ['اللغة', 'Language'], ['الصوت', 'Sound'], ['الموسيقى', 'Music'], ['المؤثرات', 'Effects'], ['كتم الصوت', 'Mute'], ['بياناتك', 'Your data'], ['بيانات المزرعة', 'Farm data'], ['غيّر صورتك', 'Change picture'], ['غيّر اسمك', 'Change name'], ['الاسم', 'Name'], ['المستوى', 'Level'], ['العملات', 'Coins'], ['الذهب', 'Gold'], ['قطع الزراعة', 'Plots'], ['الحيوانات', 'Animals'], ['المباني', 'Buildings'], ['مساحة الأرض', 'Land size'], ['المنتجات المخزنة', 'Stored products'], ['اسم المزرعة', 'Farm name'], ['مفيش', 'None'],
-    ['احفظ حسابك بجوجل', 'Save your account with Google'], ['دخول بحساب جوجل (جهاز جديد)', 'Sign in with Google (new device)'], ['المزرعة: ', 'Farm: '], ['متزامنة مع السحابة', 'synced to the cloud'], ['محفوظة على جهازك بس (السحابة مش متاحة دلوقتي)', 'saved on this device only (cloud unavailable)'], ['محفوظة على جهازك بس (مفيش اتصال)', 'saved on this device only (offline)'], ['الحساب: ', 'Account: '], ['الـID (كود الجيران): ', 'ID (neighbour code): '], ['انسخ', 'Copy'], ['انسخ الـID', 'Copy ID'], ['اتنسخ', 'Copied'],
+    ['احفظ حسابك بجوجل', 'Save your account with Google'], ['دخول بحساب جوجل (جهاز جديد)', 'Sign in with Google (new device)'], ['المزرعة: ', 'Farm: '], ['متزامنة مع السحابة', 'synced to the cloud'], ['محفوظة على جهازك بس (السحابة مش متاحة دلوقتي)', 'saved on this device only (cloud unavailable)'], ['محفوظة على جهازك بس (مفيش اتصال)', 'saved on this device only (offline)'], ['الحساب: ', 'Account: '], ['الـID (كود الجيران): ', 'ID (neighbour code): '], ['انسخ', 'Copy'], ['دردشة', 'Chat'], ['انسخ الـID', 'Copy ID'], ['اتنسخ', 'Copied'],
     ['الموسيقى مؤلفة ومتولّدة جوه اللعبة (مفيش ملف صوت)، حرة بالكامل CC0', 'Music is composed and generated inside the game (no audio file), fully free CC0'], ['فتح الإعدادات', 'Open settings']
   ];
   EN.sort((a, b) => b[0].length - a[0].length);
@@ -2372,6 +2372,41 @@ function pushYards(L) {
   }
   const nm0 = id => { try { return nm(id); } catch (e) { return id; } };
   window.CL.test = window.CL.test || {}; Object.assign(window.CL.test, { sendGift, claimGift, loadGifts });
+  /* ---- chat (one thread per accepted neighbour) ---- */
+  const pairId = u => [CL.uid, u].sort().join('_');
+  const FV = () => firebase.firestore.FieldValue.serverTimestamp();
+  CL.unread = {}; const chatSubs = {};
+  function watchChats() {
+    if (!db || !CL.uid) return;
+    CL.nb.forEach(n => { if (chatSubs[n.uid]) return;
+      chatSubs[n.uid] = db.collection('chats').doc(pairId(n.uid)).onSnapshot(s => {
+        const d = s.exists ? s.data() : {}, lo = d['last_' + n.uid], se = d['seen_' + CL.uid];
+        const un = !!lo && (!se || lo.toMillis() > se.toMillis()); if (un && !CL.unread[n.uid] && !(CL.chatOpen === n.uid)) toast('رسالة جديدة من ' + ((CL.profiles[n.uid] || {}).name || 'جار'));
+        CL.unread[n.uid] = un && CL.chatOpen !== n.uid;
+      }, () => { delete chatSubs[n.uid]; }); });
+  }
+  setInterval(watchChats, 3000);
+  let lastSend = 0;
+  async function sendMsg(uid, text) {
+    text = String(text || '').trim().slice(0, 200); if (!text) return false;
+    if (Date.now() - lastSend < 2500) { toast('براحة شوية، استنى ثانيتين'); return false; }
+    const pid = pairId(uid), b = db.batch(), me = CL.uid;
+    b.set(db.collection('chats').doc(pid), { ['last_' + me]: FV() }, { merge: true });
+    b.set(db.collection('chats').doc(pid).collection('msgs').doc(), { from: me, text, t: FV() });
+    try { await b.commit(); lastSend = Date.now(); return true; } catch (e) { toast('الرسالة ماوصلتش. جرب تاني'); console.warn('chat', e && e.code); return false; }
+  }
+  function markSeen(uid) { try { db.collection('chats').doc(pairId(uid)).set({ ['seen_' + CL.uid]: FV() }, { merge: true }); } catch (e) { } CL.unread[uid] = false; }
+  function chatDlg(uid) {
+    const nmx = (CL.profiles[uid] || {}).name || 'جارك'; CL.chatOpen = uid;
+    const d = dlg('دردشة مع ' + esc(nmx), '<div id="cmsgs" style="height:46vh;overflow:auto;padding:8px 12px;background:#fff8e6;border-radius:12px;margin:6px 12px"></div><div style="display:flex;gap:6px;padding:6px 12px 10px;direction:rtl"><input id="cin" maxlength="200" placeholder="اكتب رسالة" style="flex:1;min-width:0;box-sizing:border-box;font:700 16px system-ui;padding:9px;border-radius:12px;border:2px solid #c9a15a"><button class="buy" id="csend" style="min-width:64px;margin:0">ابعت</button></div>');
+    const box = d.querySelector('#cmsgs'); let unsub = null;
+    const render = docs => { box.innerHTML = docs.map(x => { const m = x.data(), mine = m.from === CL.uid; return '<div style="display:flex;justify-content:' + (mine ? 'flex-start' : 'flex-end') + ';margin:4px 0"><span style="max-width:78%;padding:6px 10px;border-radius:12px;font-weight:700;word-break:break-word;background:' + (mine ? '#bfe8a0' : '#fff') + ';border:1px solid #d9b45a">' + esc(m.text) + '</span></div>'; }).join('') || '<div class="msg">ابدأ الدردشة</div>'; box.scrollTop = box.scrollHeight; };
+    unsub = db.collection('chats').doc(pairId(uid)).collection('msgs').orderBy('t', 'desc').limit(50).onSnapshot(q => { render(q.docs.slice().reverse()); markSeen(uid); }, e => { box.innerHTML = '<div class="msg">الدردشة مش متاحة دلوقتي</div>'; });
+    const go = async () => { const i = d.querySelector('#cin'); const t = i.value; if (await sendMsg(uid, t)) i.value = ''; };
+    d.querySelector('#csend').onclick = go; d.querySelector('#cin').onkeydown = e => { if (e.key === 'Enter') go(); };
+    const iv = setInterval(() => { if (!d.isConnected) { clearInterval(iv); if (unsub) unsub(); CL.chatOpen = null; markSeen(uid); } }, 700);
+  }
+  Object.assign(CL.test = CL.test || {}, { sendMsg, chatDlg });
   function shareLink() { return location.origin + location.pathname + '?add=' + CL.code; }
   function openNeighbours() {
     if (modalOpen()) closeModal();
@@ -2383,10 +2418,11 @@ function pushYards(L) {
     const fill = () => { const l = d.querySelector('#nlist'); if (!l) return; let h = '';
       if (CL.inc.length) h += '<div class="msg" style="padding:6px 0 2px">طلبات جيران</div>' + CL.inc.map(r => '<div class="it2"><span>' + esc(r.fromName || 'لاعب') + '</span><button class="buy" data-a="' + r.id + '" style="min-width:60px;margin:0">اقبل</button><button class="buy gray" data-r="' + r.id + '" style="min-width:50px;margin:0">لأ</button></div>').join('');
       if (CL.out.length) h += '<div class="msg" style="padding:6px 0 2px">في انتظار الرد</div>' + CL.out.map(r => '<div class="it2"><span>' + esc((CL.profiles[r.to] || {}).name || 'لاعب') + '</span><button class="buy gray" data-r="' + r.id + '" style="min-width:60px;margin:0">إلغاء</button></div>').join('');
-      if (CL.nb.length) h += '<div class="msg" style="padding:6px 0 2px">جيرانك (' + CL.nb.length + ')</div>' + CL.nb.map(n => '<div class="it2"><span>' + esc((CL.profiles[n.uid] || {}).name || 'لاعب') + '</span><button class="buy" data-v="' + n.uid + '" style="min-width:60px;margin:0">زور</button><button class="buy alt" data-g="' + n.uid + '" style="min-width:50px;margin:0">هدية</button><button class="buy gray" data-r="' + n.id + '" style="min-width:50px;margin:0">شيل</button></div>').join('');
+      if (CL.nb.length) h += '<div class="msg" style="padding:6px 0 2px">جيرانك (' + CL.nb.length + ')</div>' + CL.nb.map(n => '<div class="it2"><span>' + esc((CL.profiles[n.uid] || {}).name || 'لاعب') + '</span><button class="buy" data-v="' + n.uid + '" style="min-width:60px;margin:0">زور</button><button class="buy alt" data-g="' + n.uid + '" style="min-width:50px;margin:0">هدية</button><button class="buy" data-t="' + n.uid + '" style="min-width:50px;margin:0;background:#4a90d9">' + (CL.unread[n.uid] ? '● ' : '') + 'دردشة</button><button class="buy gray" data-r="' + n.id + '" style="min-width:50px;margin:0">شيل</button></div>').join('');
       if (CL.gifts.length) h = '<div class="msg" style="padding:6px 0 2px">هدايا وصلتلك</div>' + CL.gifts.map(g => '<div class="it2"><span>' + (CL.profiles[g.from] ? esc(CL.profiles[g.from].name) : 'جار') + ': ' + (g.kind === 'coins' ? g.amount + ' عملة' : g.amount + ' × ' + esc(nm0(g.item))) + '</span><button class="buy" data-k="' + g.id + '" style="min-width:60px;margin:0">استلم</button></div>').join('') + h;
       l.innerHTML = h;
       l.querySelectorAll('[data-k]').forEach(b => b.onclick = () => claimGift(b.dataset.k));
+      l.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { closeModal(); chatDlg(b.dataset.t); });
       l.querySelectorAll('[data-g]').forEach(b => b.onclick = () => giftDlg(b.dataset.g));
       l.querySelectorAll('[data-a]').forEach(b => b.onclick = () => answer(b.dataset.a, true));
       l.querySelectorAll('[data-r]').forEach(b => b.onclick = () => answer(b.dataset.r, false));
