@@ -984,7 +984,10 @@ const ANIMALS = [
   { id: 'sheep', name: 'خروف', icon: 'sheep', lvl: 1, cost: 320, prod: 'wool', every: 210, w: 38, desc: 'صوف كل 3.5 دقيقة' },
   { id: 'cow', name: 'بقرة', icon: 'cow', lvl: 1, cost: 450, prod: 'milk', every: 150, w: 58, desc: 'لبن بقر كل دقيقتين ونص' },
 ];
-const YARD = { x0: 9.1, y0: 8.2, w: 2.5, h: 2.5 };
+const YARD = { x0: 8.9, y0: 8.8, w: 3.0, h: 3.0 };
+const ASC = .75, SLOTD = [[-56, -10], [0, -10], [56, -10], [-28, 14], [28, 14]];
+function slotXY(i) { const [dx, dy] = SLOTD[i], u = dx / 32, v = YARD.h + dy / 16; return [YARD.x0 + (v + u) / 2, YARD.y0 + (v - u) / 2]; }
+function freeSlot() { const used = new Set(S.animals.map(a => a.slot)); for (let i = 0; i < 5; i++) if (!used.has(i)) return i; return -1; }
 let placing = null;
 
 const BUILDS = [
@@ -1295,6 +1298,7 @@ function askName(first) {
 prof.onclick = () => { if (!modalOpen()) askName(false); };
 function startPlace(d) {
   if (S.coins < d.cost) { toast('العملات مش كفاية'); return; }
+  if (!d.recipes && freeSlot() < 0) { toast('الحظيرة اتملت (5 حيوانات)'); return; }
   placing = d; closeModal(); hideTip();
   const isB = !!d.recipes;
   placeBar.innerHTML = (isB ? 'دوس على مكان فاضي في الأرض عشان تبني ' + d.name : 'دوس على مكان في الحظيرة عشان تحط ' + d.name) + ' (' + fmt(d.cost) + ' عملة)<br><button id="pcx" style="margin-top:8px;font:inherit;padding:6px 22px;border-radius:12px;border:2px solid #fff;background:#b8452c;color:#fff">إلغاء</button>';
@@ -1318,15 +1322,15 @@ function placeAt(fx, fy) {
     if (!buildOk(bx, by)) { toast('المكان ده مش فاضي. اختار مكان على العشب'); return; }
     if (S.coins < d.cost) { toast('العملات مش كفاية'); endPlace(); return; }
     S.coins -= d.cost; S.stats.bought++; S.builds.push({ id: d.id, x: bx, y: by, job: null });
-    const [wx, wy] = iso(bx + 1, by + 1); burst(wx, wy - 20, 16, ['#ffd23a', '#fff6a0', '#ff8ab0']); addXp(d.xp || 10, wx, wy - 70); dirty = true; hud(); save();
+    const [wx, wy] = iso(bx + 1, by + 1); burst(wx, wy - 20, 16, ['#ffd23a', '#fff6a0', '#ff8ab0']); addXp(d.xp || 10); dirty = true; hud(); save();
     toast('بنيت ' + d.name); endPlace(); return;
   }
   const m = .3;
   if (fx < YARD.x0 + m || fx > YARD.x0 + YARD.w - m || fy < YARD.y0 + m || fy > YARD.y0 + YARD.h - m) { toast('الحيوان ده مكانه جوه الحظيرة'); return; }
-  if (S.animals.some(a => Math.hypot(a.x - fx, a.y - fy) < .75)) { toast('المكان مزحوم شوية، جرب جنبه'); return; }
+  const sl = freeSlot(); if (sl < 0) { toast('الحظيرة اتملت (5 حيوانات)'); endPlace(); return; }
   if (S.coins < d.cost) { toast('العملات مش كفاية'); endPlace(); return; }
-  S.coins -= d.cost; S.stats.bought++; S.animals.push({ id: d.id, x: fx, y: fy, last: now() });
-  const [wx, wy] = iso(fx, fy); burst(wx, wy - 10, 14, ['#ffd23a', '#fff6a0', '#ff8ab0']); addXp(10, wx, wy - 50); dirty = true; hud(); save();
+  S.coins -= d.cost; S.stats.bought++; const [sx, sy] = slotXY(sl); S.animals.push({ id: d.id, x: sx, y: sy, slot: sl, last: now() });
+  const [wx, wy] = iso(sx, sy); burst(wx, wy - 10, 14, ['#ffd23a', '#fff6a0', '#ff8ab0']); addXp(10, wx, wy - 50); dirty = true; hud(); save();
   toast('اشتريت ' + d.name + ' وحطيتها في الحظيرة'); endPlace();
 }
 /* production buildings */
@@ -1567,7 +1571,7 @@ function frame(ts) {
     for (let k = 0; k < 3; k++) { const ph = (tAcc * .5 + k / 3) % 1; ctx.globalAlpha = (1 - ph) * .8; ctx.beginPath(); ctx.ellipse(px - 18 + k * 22, py + 2 + (k % 2) * 6, 6 + ph * 16, 2.6 + ph * 6, 0, 0, 7); ctx.stroke(); } ctx.globalAlpha = 1; }
   // soil + locked
   const soil = soilTile(), lock = lockedTile(), lockPlain = lockedPlain();
-  for (let i = 0; i < S.plots.length; i++) { const [tx, ty] = plotXY(i), [px, py] = iso(tx + .5, ty + .5); if (S.plots[i].open) { if (!S.plots[i].crop) { const im = IMGS.soil; if (im.naturalWidth) { const w = 68, h = w * im.naturalHeight / im.naturalWidth * .66; ctx.drawImage(im, px - w / 2, py - h * .55, w, h); } } } else if (i === nextPlot()) drawSprite(lock, px, py); }
+  for (let i = 0; i < S.plots.length; i++) { const [tx, ty] = plotXY(i), [px, py] = iso(tx + .5, ty + .5); if (S.plots[i].open) { if (!S.plots[i].crop) { const im = IMGS.soil; if (im.naturalWidth) { const w = 50, h = w * im.naturalHeight / im.naturalWidth * .66; ctx.drawImage(im, px - w / 2, py - h * .55, w, h); } } } else if (i === nextPlot()) drawSprite(lock, px, py); }
   // depth list
   const L = [];
   scenery.forEach(o => { const [x, y] = iso(o.x, o.y); if (x < tlx - 60 || x > brx + 60 || y < tly - 20 || y > bry + 120) return; L.push([o.x + o.y, () => o.k === 'tree' ? imgB(TN[o.v % 3], x, y + 3, 54 + (o.v % 2) * 8) : o.k === 'hive' ? imgB('hive', x, y + 4, 30) : o.k === 'hay' ? imgB('hay', x, y + 4, 34) : drawSprite(o.k === 'bush' ? bush(o.v) : o.k === 'rock' ? rock() : tuft(o.v), x, y)]); });
@@ -1580,12 +1584,12 @@ function frame(ts) {
   // windmill
   { const [x, y] = iso(3.3, 6.3); L.push([3.3 + 6.3 + 1, () => { imgB('churn', x + 52, y + 12, 20); imgB('pot', x + 70, y + 10, 18); }]); }
   { const [x, y] = iso(5, 0.8); L.push([5 + .8 + 1, () => { imgB('barn', x, y + 16, 120); }]); }
-  { const [x, y] = iso(YARD.x0 + YARD.w / 2, YARD.y0 + YARD.h / 2); L.push([YARD.x0 + YARD.y0 + 1, () => { imgC('pen', x, y - 12, 215, .55); }]); }
+  { const [x, y] = iso(YARD.x0 + YARD.w / 2, YARD.y0 + YARD.h / 2); L.push([YARD.x0 + YARD.y0 + 1, () => { imgC('pen', x, y - 14, 255, .55); }]); }
   S.animals.forEach((a, k) => { const [x, y] = iso(a.x, a.y), d = ANIMALS.find(q => q.id === a.id); L.push([a.x + a.y + 1.2, () => {
     const im = d.id === 'cow' ? 'cow' : 'a_' + d.id, bob = Math.abs(Math.sin(tAcc * 1.6 + k * 2)) * 1.5;
-    ctx.save(); ctx.globalAlpha = .25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y + 2, d.w * .3, d.w * .1, 0, 0, 7); ctx.fill(); ctx.restore();
-    imgB(im, x, y + 4 - bob, d.w);
-    if (animalReady(a)) { const b = Math.sin(tAcc * 4 + k) * 3; ctx.save(); ctx.translate(x, y - d.w * .95 - 12 + b); ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.strokeStyle = '#4aa0d8'; ctx.lineWidth = 2.5; ctx.stroke(); drawProduct(ctx, d.prod, 0, 1, .72); ctx.restore(); }
+    ctx.save(); ctx.globalAlpha = .25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y + 2, d.w * ASC * .3, d.w * ASC * .1, 0, 0, 7); ctx.fill(); ctx.restore();
+    imgB(im, x, y + 4 - bob, d.w * ASC);
+    if (animalReady(a)) { const b = Math.sin(tAcc * 4 + k) * 3; ctx.save(); ctx.translate(x, y - d.w * ASC * .95 - 12 + b); ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.strokeStyle = '#4aa0d8'; ctx.lineWidth = 2.5; ctx.stroke(); drawProduct(ctx, d.prod, 0, 1, .72); ctx.restore(); }
   }]); });
   S.builds.forEach((b, bi) => { const [x, y] = iso(b.x + 1, b.y + 1); L.push([b.x + b.y + 2, () => {
     if (b.id === 'house') { ctx.save(); ctx.translate(x, y + 4); ctx.scale(.78, .78); drawSprite(farmhouse(), 0, 0); ctx.restore(); return; }
