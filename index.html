@@ -1207,7 +1207,7 @@ const plotXY = i => [PX0 + (i % PC), PY0 + Math.floor(i / PC)];
 
 /* ---------- floats & particles ---------- */
 const floats = [], parts = [];
-function float(wx, wy, text, col, stroke) { floats.push({ x: wx, y: wy, text, col, stroke, t: 0 }); }
+function float(wx, wy, text, col, stroke) { /* floating numbers removed on purpose */ }
 function burst(wx, wy, n, cols) {
   for (let i = 0; i < n; i++) parts.push({ x: wx, y: wy - 10, vx: (Math.random() - .5) * 90, vy: -50 - Math.random() * 80, t: 0, life: .8 + Math.random() * .5, c: cols[i % cols.length], r: 2 + Math.random() * 2 });
 }
@@ -1601,8 +1601,8 @@ function frame(ts) {
   const [tlx, tly] = s2w(0, 0), [brx, bry] = s2w(W, H);
   ctx.fillRect(tlx - 4, tly - 4, brx - tlx + 8, bry - tly + 8);
   { const Lr = S.land, A = iso(Lr[0], Lr[1]), B = iso(Lr[2], Lr[1]), C = iso(Lr[2], Lr[3]), D = iso(Lr[0], Lr[3]);
-    ctx.save(); ctx.beginPath(); ctx.rect(tlx - 60, tly - 60, brx - tlx + 120, bry - tly + 160); ctx.moveTo(...A); ctx.lineTo(...D); ctx.lineTo(...C); ctx.lineTo(...B); ctx.closePath(); ctx.fillStyle = 'rgba(8,40,12,.58)'; ctx.fill('evenodd');
-    ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.lineTo(...C); ctx.lineTo(...D); ctx.closePath(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,230,.85)'; ctx.stroke(); ctx.restore(); }
+    ctx.save(); ctx.beginPath(); ctx.rect(tlx - 60, tly - 60, brx - tlx + 120, bry - tly + 160); ctx.moveTo(...A); ctx.lineTo(...D); ctx.lineTo(...C); ctx.lineTo(...B); ctx.closePath(); ctx.fillStyle = 'rgba(10,50,16,.2)'; ctx.fill('evenodd');
+    ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.lineTo(...C); ctx.lineTo(...D); ctx.closePath(); ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,230,.16)'; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,230,.5)'; ctx.stroke(); ctx.restore(); }
   // soil + locked
   const soil = soilTile(), lock = lockedTile(), lockPlain = lockedPlain();
   for (let i = 0; i < S.plots.length; i++) { const [tx, ty] = plotXY(i), [px, py] = iso(tx + .5, ty + .5); if (S.plots[i].open) { if (!S.plots[i].crop) { const im = IMGS.soil; if (im.naturalWidth) { const w = 50, h = w * im.naturalHeight / im.naturalWidth * .66; ctx.drawImage(im, px - w / 2, py - h * .55, w, h); } } } else if (i === nextPlot()) drawSprite(lock, px, py); }
@@ -1789,7 +1789,7 @@ function expandLand() {
   confirmBox('توسّع الأرض الخضرا بـ ' + fmt(c) + ' عملة؟ بتزيد قطعتين من كل ناحية', 'وسّع', () => {
     if (S.coins < c) { toast('العملات مش كفاية. محتاج ' + fmt(c)); return; }
     S.coins -= c; const L = S.land; S.land = [L[0] - 2, L[1] - 2, L[2] + 2, L[3] + 2]; S.landN = (S.landN || 0) + 1; S.stats.bought++; addXp(25); dirty = true; hud(); save();
-    toast('الأرض كبرت! بقت ' + (S.land[2] - S.land[0]) + '×' + (S.land[3] - S.land[1])); burst(W / 2, H / 2, 20, ['#7ccf3a', '#ffd23a']);
+    toast('الأرض كبرت! بقت ' + (S.land[2] - S.land[0]) + '×' + (S.land[3] - S.land[1]));
   });
 }
 function startPlace(d) {
