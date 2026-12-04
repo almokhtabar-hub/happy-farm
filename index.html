@@ -1079,13 +1079,12 @@ function fresh() {
   };
 }
 function load() {
-  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 4) { if (/السعيدة/.test(j.name || '')) j.name = 'المزاريظة'; /* TEST GRANT (remove this line to stop): one-time +1,000,000 coins for the owner's existing save only */ if (j.player === 'يوسف' && !j.g1m) { j.coins = (j.coins || 0) + 1000000; j.g1m = 1; } return j; } } catch (e) { }
+  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 4) { if (/السعيدة/.test(j.name || '')) j.name = 'المزاريظة'; return j; } } catch (e) { }
   return fresh();
 }
 S = load();
 let dirty = false;
 function save() { if (window.__visit) return; try { S.ts = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } dirty = false; }
-if (S.g1m) save();
 setInterval(() => { if (dirty) save(); }, 3000);
 addEventListener('pagehide', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
@@ -1617,6 +1616,7 @@ function frame(ts) {
   // soil + locked
   const soil = soilTile(), lock = lockedTile(), lockPlain = lockedPlain();
   for (let i = 0; i < S.plots.length; i++) { const [tx, ty] = plotXY(i), [px, py] = iso(tx + .5, ty + .5); if (S.plots[i].open) { if (!S.plots[i].crop) { const im = IMGS.soil; if (im.naturalWidth) { const w = 50, h = w * im.naturalHeight / im.naturalWidth * .66; ctx.drawImage(im, px - w / 2, py - h * .55, w, h); } } } }
+  if (window.drawYards) drawYards();
   // depth list
   const L = [];
   scenery.forEach(o => { const [x, y] = iso(o.x, o.y); if (x < tlx - 60 || x > brx + 60 || y < tly - 20 || y > bry + 120) return; L.push([o.x + o.y, () => o.k === 'tree' ? imgB(TN[o.v % 3], x, y + 3, 54 + (o.v % 2) * 8) : o.k === 'hive' ? imgB('hive', x, y + 4, 30) : o.k === 'hay' ? imgB('hay', x, y + 4, 34) : drawSprite(o.k === 'bush' ? bush(o.v) : o.k === 'rock' ? rock() : tuft(o.v), x, y)]); });
@@ -1642,6 +1642,7 @@ function frame(ts) {
   }]); });
   S.fences.forEach(f => pushFenceRect(L, f.x0, f.y0, f.x1, f.y1, '#c9935a', '#e2b87c', 15));
   S.decor.forEach(o => { const [x, y] = iso(o.x, o.y); L.push([o.x + o.y + .5, () => drawDecor(o, x, y)]); });
+  if (window.pushYards) pushYards(L);
   L.sort((a, b) => a[0] - b[0]); L.forEach(o => o[1]());
   drawPlaceOverlay();
   // particles
@@ -1912,7 +1913,7 @@ placeAt = function (fx, fy) {
   if (d && d.kind === 'plot') { const x = Math.floor(fx), y = Math.floor(fy); pend = { x, y }; if (!rectFree([x, y, x + 1, y + 1])) toast('المكان ده مش فاضي. اختار مكان على العشب'); renderBar(); return; }
   if (d && d.kind === 'edit') {
     const [w, h] = d.size, x = w === 1 ? Math.floor(fx) : Math.round(fx - w / 2), y = h === 1 ? Math.floor(fy) : Math.round(fy - h / 2); pend = { x, y };
-    if (!rectFree([x, y, x + w, y + h], d.ref)) toast('المكان ده مش فاضي. اختار مكان تاني'); renderBar(); return;
+    if (!rectFree(editRect(d, x, y), d.ref)) toast('المكان ده مش فاضي. اختار مكان تاني'); renderBar(); return;
   }
   _pa3(fx, fy);
 };
@@ -1927,10 +1928,11 @@ confirmPlace = function () {
   }
   if (p.kind === 'edit') {
     const [w, h] = p.size;
-    if (!pend || !rectFree([pend.x, pend.y, pend.x + w, pend.y + h], p.ref)) { toast('المكان ده مش فاضي. جرب مكان تاني'); return; }
+    if (!pend || !rectFree(editRect(p, pend.x, pend.y), p.ref)) { toast('المكان ده مش فاضي. جرب مكان تاني'); return; }
     const r = p.ref;
     if (p.t === 'decor') { r.x = pend.x + .5; r.y = pend.y + .5; } else { r.x = pend.x; r.y = pend.y; }
     if (p.t === 'build' && r.id === 'house') r.dir = p.dir;
+    if (p.t === 'build') r.yard = 1;
     if (p.t === 'pen') layoutAnimals();
     const [wx, wy] = iso(pend.x + w / 2, pend.y + h / 2); burst(wx, wy - 10, 10, ['#ffd23a', '#fff6a0']); toast('نقلت ' + p.name); endPlace(); dirty = true; save(); return;
   }
@@ -1943,7 +1945,7 @@ drawPlaceOverlay = function () {
   if (p && p.kind === 'edit') {
     const [w, h] = p.size, r = p.ref, o = p.t === 'decor' ? [Math.floor(r.x), Math.floor(r.y)] : p.t === 'plot' ? plotXY(p.idx) : [r.x, r.y];
     diamond([o[0], o[1], o[0] + w, o[1] + h], null, .9, '#fff');
-    if (pend) { const ok = rectFree([pend.x, pend.y, pend.x + w, pend.y + h], r); diamond([pend.x, pend.y, pend.x + w, pend.y + h], ok ? '#a8ff6a' : '#ff6a5a', .45, '#fff');
+    if (pend) { const er = editRect(p, pend.x, pend.y), ok = rectFree(er, r); diamond(er, ok ? '#a8ff6a' : '#ff6a5a', .45, '#fff');
       if (ok) { ctx.save(); ctx.globalAlpha = .88;
         if (p.t === 'build') { const [x, y] = iso(pend.x + 1, pend.y + 1); if (r.id === 'house') imgB('h_' + p.dir, x, y + 10, 120); else { const d = bDef(r); imgB(d.img, x, y + d.ib, d.iw); } }
         else if (p.t === 'decor') { const [x, y] = iso(pend.x + .5, pend.y + .5); drawDecor({ id: r.id, x: pend.x + .5, y: pend.y + .5, last: now() }, x, y); }
@@ -1968,6 +1970,7 @@ function startEdit(h) {
   hideTip(); const r = h.ref, cur = h.t === 'decor' ? { x: Math.floor(r.x), y: Math.floor(r.y) } : h.t === 'plot' ? { x: plotXY(h.idx)[0], y: plotXY(h.idx)[1] } : { x: r.x, y: r.y };
   placing = { kind: 'edit', t: h.t, ref: r, idx: h.idx, size: h.size, name: h.name, dir: r.dir || 'dl' }; pend = cur; renderBar();
 }
+function editRect(d, x, y) { return [x, y, x + d.size[0], y + d.size[1]]; }
 let lpT = null;
 cv.addEventListener('pointerdown', e => {
   clearTimeout(lpT); if (ptrs.size !== 1 || placing || modalOpen() || window.__visit) return;
@@ -2055,7 +2058,7 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
     ['الجيران', 'Neighbours'], ['كودك (ابعته لصاحبك)', 'Your code (send it to a friend)'], ['ابعت لينك الإضافة', 'Share add link'], ['عندك كود صاحبك؟', "Have a friend's code?"], ['ضيف', 'Add'], ['طلبات جيران', 'Neighbour requests'], ['في انتظار الرد', 'Waiting for reply'], ['جيرانك', 'Your neighbours'], ['اقبل', 'Accept'], ['زور', 'Visit'],
     ['بعتّله طلب. أول ما يقبل هتبقوا جيران', "Request sent. You'll be neighbours once they accept"], ['بقيتوا جيران', 'You are neighbours now'], ['الكود ده مش موجود', 'That code does not exist'], ['ده كودك انت', 'That is your own code'], ['اكتب كود الصاحب', "Type your friend's code"], ['اتنسخ اللينك', 'Link copied'],
     ['الإعدادات', 'Settings'], ['اللغة', 'Language'], ['الصوت', 'Sound'], ['الموسيقى', 'Music'], ['المؤثرات', 'Effects'], ['كتم الصوت', 'Mute'], ['بياناتك', 'Your data'], ['بيانات المزرعة', 'Farm data'], ['غيّر صورتك', 'Change picture'], ['غيّر اسمك', 'Change name'], ['الاسم', 'Name'], ['المستوى', 'Level'], ['العملات', 'Coins'], ['الذهب', 'Gold'], ['قطع الزراعة', 'Plots'], ['الحيوانات', 'Animals'], ['المباني', 'Buildings'], ['مساحة الأرض', 'Land size'], ['المنتجات المخزنة', 'Stored products'], ['اسم المزرعة', 'Farm name'], ['مفيش', 'None'],
-    ['احفظ حسابك بجوجل', 'Save your account with Google'], ['دخول بحساب جوجل (جهاز جديد)', 'Sign in with Google (new device)'], ['المزرعة: ', 'Farm: '], ['متزامنة مع السحابة', 'synced to the cloud'], ['محفوظة على جهازك بس (السحابة مش متاحة دلوقتي)', 'saved on this device only (cloud unavailable)'], ['محفوظة على جهازك بس (مفيش اتصال)', 'saved on this device only (offline)'], ['الحساب: ', 'Account: '], ['كود الجيران: ', 'Neighbour code: '],
+    ['احفظ حسابك بجوجل', 'Save your account with Google'], ['دخول بحساب جوجل (جهاز جديد)', 'Sign in with Google (new device)'], ['المزرعة: ', 'Farm: '], ['متزامنة مع السحابة', 'synced to the cloud'], ['محفوظة على جهازك بس (السحابة مش متاحة دلوقتي)', 'saved on this device only (cloud unavailable)'], ['محفوظة على جهازك بس (مفيش اتصال)', 'saved on this device only (offline)'], ['الحساب: ', 'Account: '], ['الـID (كود الجيران): ', 'ID (neighbour code): '], ['انسخ', 'Copy'], ['انسخ الـID', 'Copy ID'], ['اتنسخ', 'Copied'],
     ['الموسيقى مؤلفة ومتولّدة جوه اللعبة (مفيش ملف صوت)، حرة بالكامل CC0', 'Music is composed and generated inside the game (no audio file), fully free CC0'], ['فتح الإعدادات', 'Open settings']
   ];
   EN.sort((a, b) => b[0].length - a[0].length);
@@ -2140,13 +2143,31 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
     try {
       const snap = await db.collection('farms').doc(CL.uid).get();
       if (snap.exists) { const d = snap.data(); if (d.data && (!S.player || (d.ts || 0) > (S.ts || 0) + 60000)) { adopt(d); return; } }
-      await ensureProfile(); listen(); processAdd(); setInterval(maybePush, 30000);
+      await ensureProfile(); claimGrants(); listen(); processAdd(); setInterval(maybePush, 30000);
       if (S.player) push();
     } catch (e) { CL.status = 'local'; console.warn('cloud read failed', e && e.code); }
   }
   function adopt(d) {
     try { const j = JSON.parse(d.data); if (j && j.v === 4) { localStorage.setItem(KEY, JSON.stringify(j)); location.reload(); } } catch (e) { }
   }
+  async function claimGrants() {
+    if (!db || !CL.code || window.__visit) return;
+    try {
+      for (let k = 1; k <= 8; k++) {
+        const id = k === 1 ? CL.code : CL.code + '_' + k; const ref = db.collection('grants').doc(id); let s;
+        try { s = await ref.get(); } catch (e) { continue; }
+        if (!s.exists) continue; const d = s.data(); if (d.claimed !== false || !(d.amount > 0)) continue;
+        try { await ref.update({ claimed: true }); } catch (e) { continue; }
+        S.coins = (S.coins || 0) + Math.floor(d.amount); save(); if (window.hud) hud();
+        toast('وصلتلك هدية: ' + Math.floor(d.amount).toLocaleString('en') + ' عملة');
+      }
+    } catch (e) { }
+  }
+  window.copyId = function (btn) {
+    const t = CL.code || ''; const ok = () => { if (btn) { const o = btn.textContent; btn.textContent = 'اتنسخ'; setTimeout(() => btn.textContent = o, 1400); } };
+    try { navigator.clipboard.writeText(t).then(ok, fb); } catch (e) { fb(); }
+    function fb() { const i = document.createElement('input'); i.value = t; i.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(i); i.select(); i.setSelectionRange(0, 99); try { document.execCommand('copy'); } catch (e) { } i.remove(); ok(); }
+  };
   async function ensureProfile() {
     const ref = db.collection('profiles').doc(CL.uid); const s = await ref.get();
     if (s.exists && s.data().code) { CL.code = s.data().code; return; }
@@ -2212,7 +2233,7 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
   function openNeighbours() {
     if (modalOpen()) closeModal();
     if (CL.status === 'offline' || !CL.uid) { dlg('الجيران', '<div class="msg">الجيران محتاجين إنترنت. جرب تاني لما النت يرجع.</div>'); return; }
-    const d = dlg('الجيران', '<div class="msg" style="padding-bottom:2px">كودك (ابعته لصاحبك)</div><div style="text-align:center;font:900 30px system-ui;letter-spacing:5px;color:#7a3d00;direction:ltr" id="mycode">' + (CL.code || '...') + '</div>' +
+    const d = dlg('الجيران', '<div class="msg" style="padding-bottom:2px">كودك (ابعته لصاحبك)</div><div style="text-align:center;font:900 30px system-ui;letter-spacing:5px;color:#7a3d00;direction:ltr" id="mycode">' + (CL.code || '...') + '</div><div style="padding:4px 18px"><button class="buy alt" style="width:100%" onclick="copyId(this)">انسخ الـID</button></div>' +
       '<div style="padding:6px 18px"><button class="buy" id="shr" style="width:100%">ابعت لينك الإضافة</button></div>' +
       '<div class="msg" style="padding-bottom:2px">عندك كود صاحبك؟</div><div style="padding:0 18px;display:flex;gap:6px;direction:ltr"><input id="fcode" maxlength="8" placeholder="CODE" style="flex:1;min-width:0;box-sizing:border-box;font:800 18px system-ui;text-align:center;text-transform:uppercase;padding:8px;border-radius:12px;border:2px solid #c9a15a"><button class="buy" id="fgo" style="min-width:70px;margin:0">ضيف</button></div>' +
       '<div id="nlist" style="padding:8px 14px 12px;overflow:auto"></div>');
@@ -2276,7 +2297,7 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
   }
   CL.accountHtml = () => {
     const st = CL.status === 'on' ? 'متزامنة مع السحابة' : CL.status === 'local' ? 'محفوظة على جهازك بس (السحابة مش متاحة دلوقتي)' : 'محفوظة على جهازك بس (مفيش اتصال)';
-    return '<div class="msg" style="padding:4px 0">المزرعة: ' + st + '</div>' + (CL.linked ? '<div class="msg" style="padding:2px 0">الحساب: ' + esc(CL.email) + '</div>' : (CL.uid ? '<button class="buy" id="glink" style="width:100%;margin-bottom:6px">احفظ حسابك بجوجل</button><button class="buy alt" id="gsign" style="width:100%">دخول بحساب جوجل (جهاز جديد)</button>' : '')) + (CL.code ? '<div class="msg" style="padding:6px 0 0">كود الجيران: <b style="direction:ltr;display:inline-block;letter-spacing:3px">' + CL.code + '</b></div>' : '');
+    return '<div class="msg" style="padding:4px 0">المزرعة: ' + st + '</div>' + (CL.linked ? '<div class="msg" style="padding:2px 0">الحساب: ' + esc(CL.email) + '</div>' : (CL.uid ? '<button class="buy" id="glink" style="width:100%;margin-bottom:6px">احفظ حسابك بجوجل</button><button class="buy alt" id="gsign" style="width:100%">دخول بحساب جوجل (جهاز جديد)</button>' : '')) + (CL.code ? '<div class="msg" style="padding:6px 0 0">الـID (كود الجيران): <b style="direction:ltr;display:inline-block;letter-spacing:3px">' + CL.code + '</b> <button class="buy alt" style="width:auto;min-width:70px;margin:0 6px;padding:4px 10px" onclick="copyId(this)">انسخ</button></div>' : '');
   };
   CL.bind = d => { const a = d.querySelector('#glink'), b = d.querySelector('#gsign'); if (a) a.onclick = linkGoogle; if (b) b.onclick = signInGoogle; };
   CL.test = { sendRequest, answer, visitFarm, backHome, push };
