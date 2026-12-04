@@ -1562,6 +1562,7 @@ function tap(sx, sy) {
   if (placing) { placeAt(fx, fy); return; }
   for (let bi = S.builds.length - 1; bi >= 0; bi--) { const b = S.builds[bi], dd = b.id === 'house' ? HOUSE : bDef(b), [cx, cy] = iso(b.x + 1, b.y + 1);
     if (Math.abs(wx - cx) < dd.iw * .42 && wy > cy - dd.iw * .95 && wy < cy + 10) { if (b.id === 'house') { openFarmPanel(); } else if (b.job && bReady(b)) { collectJob(bi); } else openBuilding(bi); return; } }
+  if (window.yardTap && yardTap(fx, fy)) return;
   let bk = -1, bd = 1; S.animals.forEach((a, k) => { const dd = Math.hypot(a.x - fx, a.y - fy + .2); if (dd < bd) { bd = dd; bk = k; } });
   if (bk >= 0 && bd < .8) {
     const a = S.animals[bk], d = ANIMALS.find(x => x.id === a.id);
@@ -1855,6 +1856,7 @@ function drawDecor(o, x, y) {
   if (fruitReady(o)) { const b = Math.sin(tAcc * 4 + o.x) * 3; ctx.save(); ctx.translate(x, y - (d.iw || 56) * .95 + b); ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.strokeStyle = '#4aa0d8'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.beginPath(); ctx.arc(0, 1, 5.5, 0, 7); ctx.fillStyle = d.col; ctx.fill(); ctx.restore(); }
 }
 function tapDecor(fx, fy) {
+  { const yb = window.yardAt && yardAt(fx, fy); if (yb) return { t: 'build', ref: yb, size: [2, 2], name: yb.id === 'house' ? 'البيت' : bDef(yb).name }; }
   let best = null, bd = .75; S.decor.forEach(o => { const q = Math.hypot(o.x - fx, o.y - fy); if (q < bd) { bd = q; best = o; } }); if (!best) return false;
   const d = dec(best.id);
   if (d.fruit) { if (fruitReady(best)) { best.last = now(); addCoins(d.sell); const [px, py] = iso(best.x, best.y); float(px, py - 50, '+' + d.sell, '#fff8a0', '#3a6a00'); burst(px, py - 30, 8, [d.col, '#fff']); addXp(3); toast('قطفت ' + d.fruit + ' وبعته بـ ' + d.sell); }
@@ -1959,6 +1961,7 @@ function hitObj(sx, sy) {
   const [wx, wy] = s2w(sx, sy), [fx, fy] = w2t(wx, wy), tx = Math.floor(fx), ty = Math.floor(fy);
   for (let bi = S.builds.length - 1; bi >= 0; bi--) { const b = S.builds[bi], dd = b.id === 'house' ? HOUSE : bDef(b), [cx, cy] = iso(b.x + 1, b.y + 1);
     if (Math.abs(wx - cx) < dd.iw * .42 && wy > cy - dd.iw * .95 && wy < cy + 10) return { t: 'build', ref: b, size: [2, 2], name: b.id === 'house' ? 'البيت' : bDef(b).name }; }
+  { const yb = window.yardAt && yardAt(fx, fy); if (yb) return { t: 'build', ref: yb, size: [2, 2], name: yb.id === 'house' ? 'البيت' : bDef(yb).name }; }
   let best = null, bd = .75; S.decor.forEach(o => { const q = Math.hypot(o.x - fx, o.y - fy); if (q < bd) { bd = q; best = o; } });
   if (best) return { t: 'decor', ref: best, size: [1, 1], name: dec(best.id).name };
   if (S.pen && inRect(fx, fy, S.pen)) return { t: 'pen', ref: S.pen, size: [S.pen.w, S.pen.h], name: 'الحظيرة' };
@@ -2085,7 +2088,7 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
     s = s || S; const L = s.land, stored = {}; Object.keys(s.barn || {}).forEach(k => stored[k] = (stored[k] || 0) + s.barn[k]); Object.keys(s.prod || {}).forEach(k => stored[k] = (stored[k] || 0) + s.prod[k]);
     const prods = Object.keys(stored).filter(k => stored[k] > 0).map(k => { let n = k; try { n = nm(k); } catch (e) { } return esc(n) + ' ' + fmt(stored[k]); }).join('، ') || 'مفيش';
     const r = [['اسم المزرعة', esc(s.name)], ['المستوى', s.level], ['العملات', fmt(s.coins)], ['الذهب', fmt(s.gold || 0)], ['قطع الزراعة', s.plots.filter(p => p.open).length], ['الحيوانات', s.animals.length], ['المباني', s.builds.filter(b => b.id !== 'house').length], ['مساحة الأرض', (L[2] - L[0]) + '×' + (L[3] - L[1])]];
-    return r.map(x => '<div class="kv"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '<div class="kv" style="display:block"><span>المنتجات المخزنة</span><div style="font-weight:700;font-size:13px;padding-top:3px">' + prods + '</div></div>';
+    return r.map(x => '<div class="kv"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '<div class="kv" style="display:block"><span>المنتجات المخزنة (' + fmt(Object.keys(stored).reduce((a, k) => a + stored[k], 0)) + ' / 200)</span><div style="font-weight:700;font-size:13px;padding-top:3px">' + prods + '</div></div>';
   }
   function who() { const a = typeof avatarEl === 'function' ? avatarEl(48) : null; const w = document.createElement('div'); w.style.cssText = 'display:flex;align-items:center;gap:10px;justify-content:center;padding:8px'; if (a) { a.style.cssText += ';border-radius:10px;border:2px solid #9a6228'; w.appendChild(a); } const s = document.createElement('b'); s.style.fontSize = '18px'; s.textContent = S.player || 'مزارع'; w.appendChild(s); return w; }
   window.openFarmPanel = function () {
@@ -2117,6 +2120,103 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
   if (ST.lang === 'en') setLang('en');
   window.__ex = { setLang, auInit, Au };
 })();
+
+/* ===== storage yards: mill, bakery, house ===== */
+const YARD_IDS = { house: 1, mill: 1, bakery: 1 };
+function yardRectFor(id, x, y, dir) {
+  if (id === 'house') { const m = { dl: [x, y + 2, x + 2, y + 4], dr: [x + 2, y, x + 4, y + 2], ul: [x - 2, y, x, y + 2], ur: [x, y - 2, x + 2, y] }; return m[dir || 'dl'] || m.dl; }
+  if (id === 'mill' || id === 'bakery') return [x, y + 2, x + 2, y + 3];
+  return null;
+}
+function yardRect(b) { return b.yard === 0 ? null : yardRectFor(b.id, b.x, b.y, b.dir); }
+function usedRects(skip) {
+  const a = [];
+  S.plots.forEach((p, i) => { if (p.open && p !== skip) { const c = plotXY(i); a.push([c[0], c[1], c[0] + 1, c[1] + 1]); } });
+  S.builds.forEach(b => { if (b !== skip) { a.push([b.x, b.y, b.x + 2, b.y + 2]); const y = yardRect(b); if (y) a.push(y); } });
+  if (S.pen && S.pen !== skip) a.push([S.pen.x, S.pen.y, S.pen.x + S.pen.w, S.pen.y + S.pen.h]);
+  S.decor.forEach(d => { if (d !== skip) a.push([Math.floor(d.x), Math.floor(d.y), Math.floor(d.x) + 1, Math.floor(d.y) + 1]); });
+  return a;
+}
+function newBuildYard(x, y) {
+  const p = placing; if (!p) return null;
+  const id = p.kind === 'house' ? 'house' : p.recipes ? p.id : null; return id ? yardRectFor(id, x, y, p.dir) : null;
+}
+function buildOk(x, y) { const yr = newBuildYard(x, y); return rectFree([x, y, x + 2, y + 2]) && (!yr || rectFree(yr)); }
+function editRect(d, x, y) {
+  const base = [x, y, x + d.size[0], y + d.size[1]];
+  if (d.t === 'build' && d.ref && YARD_IDS[d.ref.id]) { const yr = yardRectFor(d.ref.id, x, y, d.ref.id === 'house' ? (d.dir || d.ref.dir) : 'dl'); if (yr) return [Math.min(base[0], yr[0]), Math.min(base[1], yr[1]), Math.max(base[2], yr[2]), Math.max(base[3], yr[3])]; }
+  return base;
+}
+function yardMigrate() {
+  if (S.ymig === 1) return; S.ymig = 1;
+  S.builds.forEach(b => { if (b.yard === undefined && YARD_IDS[b.id]) { const r = yardRect(b); b.yard = r && rectFree(r, b) ? 1 : 0; } });
+}
+function yardAt(fx, fy) {
+  for (let i = S.builds.length - 1; i >= 0; i--) { const r = yardRect(S.builds[i]); if (r && fx >= r[0] && fx < r[2] && fy >= r[1] && fy < r[3]) return S.builds[i]; }
+  return null;
+}
+function yardTap(fx, fy) {
+  const b = yardAt(fx, fy); if (!b) return false; const bi = S.builds.indexOf(b);
+  if (b.id === 'house') { openFarmPanel(); return true; }
+  if (b.job && bReady(b)) collectJob(bi); else openBuilding(bi);
+  return true;
+}
+const ICN = {};
+function iconFor(id, s) {
+  const k = id + s; if (ICN[k]) return ICN[k]; let c = null;
+  if (typeof CROP !== 'undefined' && CROP[id]) {
+    const im = IMGS['c_' + id + '_3'];
+    if (im && im.naturalWidth) { c = document.createElement('canvas'); c.width = s * 2; c.height = s * 2; const g = c.getContext('2d'), h = s * 2 * im.naturalHeight / im.naturalWidth; g.drawImage(im, 0, s * 2 - h, s * 2, h); }
+    else { try { c = cropIcon(CROP[id].kind, s, s); } catch (e) { c = null; } }
+  } else { try { c = productIcon(id, s, s); } catch (e) { c = null; } }
+  if (c) ICN[k] = c; return c;
+}
+function houseStock() {
+  const m = {}; Object.keys(S.barn || {}).forEach(k => m[k] = (m[k] || 0) + S.barn[k]); Object.keys(S.prod || {}).forEach(k => m[k] = (m[k] || 0) + S.prod[k]);
+  return Object.keys(m).filter(k => m[k] > 0).sort((a, b) => m[b] - m[a]).map(k => [k, m[k]]);
+}
+const HOUSE_CAP = 200;
+function drawYards() {
+  yardMigrate();
+  S.builds.forEach(b => {
+    const r = yardRect(b); if (!r) return;
+    diamond(r, '#a97b46', 1, null);
+    const A = iso(r[0], r[1]), B = iso(r[2], r[1]), C = iso(r[2], r[3]), D = iso(r[0], r[3]);
+    ctx.save(); ctx.strokeStyle = 'rgba(70,40,15,.55)'; ctx.lineWidth = 1.5;
+    const lerp = (P, Q, t) => [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t];
+    const n = 4; for (let i = 1; i < n; i++) { const t = i / n, p1 = lerp(A, B, t), p2 = lerp(D, C, t); ctx.beginPath(); ctx.moveTo(...p1); ctx.lineTo(...p2); ctx.stroke(); }
+    ctx.lineWidth = 3; ctx.strokeStyle = '#6b4220'; ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.lineTo(...C); ctx.lineTo(...D); ctx.closePath(); ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(70,40,15,.45)'; ctx.beginPath(); ctx.moveTo(D[0], D[1] + 4); ctx.lineTo(C[0], C[1] + 4); ctx.lineTo(B[0], B[1] + 4); ctx.stroke();
+    ctx.restore();
+  });
+  if (placing && pend && (placing.kind === 'house' || placing.recipes)) { const yr = newBuildYard(pend.x, pend.y); if (yr) diamond(yr, rectFree(yr) ? '#a8ff6a' : '#ff6a5a', .4, '#fff'); }
+}
+function pile(x, y, id, n, dim) {
+  const ic = iconFor(id, 30); ctx.save(); if (dim) ctx.globalAlpha = .75;
+  for (let i = 0; i < Math.min(3, Math.max(1, n)); i++) { const ox = (i - 1) * 7, oy = -i * 3; if (ic) ctx.drawImage(ic, x + ox - 15, y + oy - 30, 30, 30); }
+  ctx.restore();
+  const t = '×' + n; ctx.save(); ctx.direction = 'ltr'; ctx.font = '900 13px system-ui'; ctx.textAlign = 'center'; const w = ctx.measureText(t).width + 10;
+  ctx.fillStyle = '#4a2a0c'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y + 1, w, 16, 8) : ctx.rect(x - w / 2, y + 1, w, 16); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText(t, x, y + 13); ctx.restore();
+}
+function crate(x, y) {
+  ctx.save(); ctx.fillStyle = '#8a5a2b'; ctx.strokeStyle = '#4a2a0c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(x - 19, y - 8, 38, 14); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(40,20,5,.5)'; ctx.beginPath(); ctx.moveTo(x - 19, y - 2); ctx.lineTo(x + 19, y - 2); ctx.stroke(); ctx.restore();
+}
+function pushYards(L) {
+  S.builds.forEach(b => {
+    const r = yardRect(b); if (!r) return; const key = (r[0] + r[2]) / 2 + (r[1] + r[3]) / 2 + .2;
+    if (b.id === 'house') {
+      const st = houseStock().slice(0, 4), tiles = []; for (let i = r[0]; i < r[2]; i++) for (let j = r[1]; j < r[3]; j++) tiles.push([i + .5, j + .5]);
+      st.forEach((s, i) => { const [x, y] = iso(tiles[i][0], tiles[i][1]); L.push([tiles[i][0] + tiles[i][1] + .3, () => { crate(x, y + 6); pile(x, y - 2, s[0], s[1]); }]); });
+      return;
+    }
+    const rc = bDef(b).recipes; if (!b.job) return; const rec = recOf(b), ready = bReady(b);
+    const [x1, y1] = iso(r[0] + .5, r[1] + .5), [x2, y2] = iso(r[0] + 1.5, r[1] + .5);
+    if (!ready) { const k = Object.keys(rec.in)[0]; L.push([key, () => { crate(x1, y1 + 6); pile(x1, y1 - 2, k, rec.in[k], 1); }]); }
+    else { const k = Object.keys(rec.out)[0]; L.push([key, () => { crate(x2, y2 + 6); pile(x2, y2 - 2, k, rec.out[k]); }]); }
+  });
+}
 
 /* ===== cloud: login, saves, neighbours (Firebase Spark, free) ===== */
 (function () {
