@@ -2320,19 +2320,19 @@ function pile(x, y, id, n, dim) {
   ctx.fillStyle = '#fff'; ctx.fillText(t, x, y + 15); ctx.restore();
 }
 function cell(x, y, id, n) {
-  const ic = iconFor(id, 26); if (ic) ctx.drawImage(ic, x - 13, y - 13, 26, 26);
-  const t = String(n); ctx.save(); ctx.direction = 'ltr'; ctx.font = '900 9px system-ui'; ctx.textAlign = 'center'; const w = Math.max(13, ctx.measureText(t).width + 6);
-  const bx = x + 12 - w, by = y - 17;
-  ctx.fillStyle = '#4a2a0c'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, w, 11, 5.5) : ctx.rect(bx, by, w, 11); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.fillText(t, bx + w / 2, by + 8.2); ctx.restore();
+  const ic = iconFor(id, 24); if (ic) ctx.drawImage(ic, x - 12, y - 12, 24, 24);
+  const t = String(n); ctx.save(); ctx.direction = 'ltr'; ctx.font = '900 8.5px system-ui'; ctx.textAlign = 'center'; const w = Math.max(12, ctx.measureText(t).width + 5);
+  const bx = x + 11 - w, by = y - 16;
+  ctx.fillStyle = '#4a2a0c'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, w, 10.5, 5) : ctx.rect(bx, by, w, 10.5); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText(t, bx + w / 2, by + 7.8); ctx.restore();
 }
 function crate() { }
 function pushYards(L) {
   S.builds.forEach(b => {
     const r = yardRect(b); if (!r) return; const key = (r[0] + r[2]) / 2 + (r[1] + r[3]) / 2 + .2;
     if (b.id === 'house') {
-      const st = houseStock().slice(0, 8), [cx, cy] = iso((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
-      L.push([key, () => st.forEach((s, i) => cell(cx + ((i % 4) - 1.5) * 32, cy + (i < 4 ? -15 : 15), s[0], s[1]))]);
+      const st = houseStock().slice(0, 6), [cx, cy] = iso((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
+      L.push([key, () => st.forEach((s, i) => cell(cx + ((i % 3) - 1) * 29, cy + (i < 3 ? -11 : 11), s[0], s[1]))]);
       return;
     }
     const rc = bDef(b).recipes; if (!b.job) return; const rec = recOf(b), ready = bReady(b);
