@@ -2015,13 +2015,28 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
       Au.step++; Au.next += SD;
     }
   }
-  function auInit() {
-    if (Au.ctx) { if (Au.ctx.state === 'suspended') Au.ctx.resume(); return; }
-    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-    try { Au.ctx = new C(); Au.m = Au.ctx.createGain(); Au.f = Au.ctx.createGain(); Au.m.connect(Au.ctx.destination); Au.f.connect(Au.ctx.destination); vols(); Au.ctx.resume(); setInterval(sched, 150); } catch (e) { Au.ctx = null; }
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
+  let hold = null;
+  function holdMedia() {
+    try {
+      if (!hold) {
+        const n = 4000, buf = new Uint8Array(44 + n), dv = new DataView(buf.buffer), ws = (o, s) => { for (let i = 0; i < s.length; i++) buf[o + i] = s.charCodeAt(i); };
+        ws(0, 'RIFF'); dv.setUint32(4, 36 + n, true); ws(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); ws(36, 'data'); dv.setUint32(40, n, true);
+        for (let i = 0; i < n; i++) buf[44 + i] = 128;
+        hold = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }))); hold.loop = true; hold.volume = .01; hold.setAttribute('playsinline', ''); hold.preload = 'auto';
+      }
+      if (hold.paused) { const p = hold.play(); if (p && p.catch) p.catch(() => { }); }
+    } catch (e) { }
   }
-  ['pointerdown', 'touchend', 'keydown'].forEach(t => addEventListener(t, auInit, { passive: true }));
-  document.addEventListener('visibilitychange', () => { if (!Au.ctx) return; if (document.hidden) Au.ctx.suspend(); else Au.ctx.resume(); });
+  function auInit() {
+    holdMedia();
+    if (Au.ctx) { if (Au.ctx.state !== 'running') { try { Au.ctx.resume(); } catch (e) { } } kick(); return; }
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    try { Au.ctx = new C(); Au.m = Au.ctx.createGain(); Au.f = Au.ctx.createGain(); Au.m.connect(Au.ctx.destination); Au.f.connect(Au.ctx.destination); vols(); Au.ctx.resume(); kick(); setInterval(sched, 150); } catch (e) { Au.ctx = null; }
+  }
+  function kick() { try { const c = Au.ctx, b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) { } }
+  ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'click', 'keydown'].forEach(t => addEventListener(t, auInit, { passive: true, capture: true }));
+  document.addEventListener('visibilitychange', () => { if (!Au.ctx) return; if (document.hidden) { Au.ctx.suspend(); if (hold) hold.pause(); } else { Au.ctx.resume(); holdMedia(); } });
   function sfx(k) {
     if (!Au.ctx || Au.ctx.state !== 'running' || ST.mute || ST.fx <= 0) return; const t = Au.ctx.currentTime, d = Au.f;
     if (k === 'coin') { note(988, t, .12, 'sine', .25, d); note(1319, t + .07, .2, 'sine', .25, d); }
@@ -2114,7 +2129,8 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
   const zr = $('#zoomrow'), gear = document.createElement('div'), mu = document.createElement('div');
   gear.className = 'zb sp'; gear.textContent = '⚙'; gear.title = 'الإعدادات'; gear.onclick = () => { if (!modalOpen()) openSettings(); };
   mu.className = 'zb sp'; mu.onclick = () => { ST.mute = !ST.mute; saveSt(); vols(); syncMute(); auInit(); };
-  function syncMute() { mu.textContent = ST.mute ? '🔇' : '🔊'; mu.title = ST.mute ? 'تشغيل الصوت' : 'كتم الصوت'; }
+  function syncMute() { const run = Au.ctx && Au.ctx.state === 'running'; mu.textContent = ST.mute ? '🔇' : '🔊'; mu.style.opacity = !ST.mute && !run ? '.45' : '1'; mu.title = ST.mute ? 'الصوت مقفول، دوس عشان تفتحه' : run ? 'الصوت شغال، دوس عشان تقفله' : 'دوس في أي مكان عشان الصوت يشتغل'; mu.dataset.state = ST.mute ? 'muted' : run ? 'on' : 'waiting'; }
+  setInterval(syncMute, 700);
   zr.insertBefore(gear, zr.firstChild); zr.insertBefore(mu, zr.firstChild); syncMute();
   new MutationObserver(() => { const pf = document.getElementById('profile'); if (pf) pf.style.visibility = modalOpen() ? 'hidden' : 'visible'; }).observe($('#ov'), { attributes: true, attributeFilter: ['class'] });
   if (ST.lang === 'en') setLang('en');
@@ -2192,23 +2208,26 @@ function drawYards() {
   if (placing && pend && (placing.kind === 'house' || placing.recipes)) { const yr = newBuildYard(pend.x, pend.y); if (yr) diamond(yr, rectFree(yr) ? '#a8ff6a' : '#ff6a5a', .4, '#fff'); }
 }
 function pile(x, y, id, n, dim) {
-  const ic = iconFor(id, 30); ctx.save(); if (dim) ctx.globalAlpha = .75;
-  for (let i = 0; i < Math.min(3, Math.max(1, n)); i++) { const ox = (i - 1) * 7, oy = -i * 3; if (ic) ctx.drawImage(ic, x + ox - 15, y + oy - 30, 30, 30); }
-  ctx.restore();
-  const t = '×' + n; ctx.save(); ctx.direction = 'ltr'; ctx.font = '900 13px system-ui'; ctx.textAlign = 'center'; const w = ctx.measureText(t).width + 10;
-  ctx.fillStyle = '#4a2a0c'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y + 1, w, 16, 8) : ctx.rect(x - w / 2, y + 1, w, 16); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.fillText(t, x, y + 13); ctx.restore();
+  const ic = iconFor(id, 26); ctx.save(); if (dim) ctx.globalAlpha = .8;
+  ctx.fillStyle = '#8a5a2b'; ctx.strokeStyle = '#4a2a0c'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.rect(x - 15, y - 3, 30, 7); ctx.fill(); ctx.stroke();
+  if (ic) ctx.drawImage(ic, x - 13, y - 29, 26, 26); ctx.restore();
+  const t = String(n); ctx.save(); ctx.direction = 'ltr'; ctx.font = '900 11px system-ui'; ctx.textAlign = 'center'; const w = Math.max(18, ctx.measureText(t).width + 8);
+  ctx.fillStyle = '#4a2a0c'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y + 5, w, 13, 6) : ctx.rect(x - w / 2, y + 5, w, 13); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText(t, x, y + 15); ctx.restore();
 }
-function crate(x, y) {
-  ctx.save(); ctx.fillStyle = '#8a5a2b'; ctx.strokeStyle = '#4a2a0c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(x - 19, y - 8, 38, 14); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = 'rgba(40,20,5,.5)'; ctx.beginPath(); ctx.moveTo(x - 19, y - 2); ctx.lineTo(x + 19, y - 2); ctx.stroke(); ctx.restore();
+function cell(x, y, id, n) {
+  const ic = iconFor(id, 24); if (ic) ctx.drawImage(ic, x - 12, y - 12, 24, 24);
+  const t = String(n); ctx.save(); ctx.direction = 'ltr'; ctx.font = '900 10px system-ui'; ctx.textAlign = 'center'; const w = Math.max(15, ctx.measureText(t).width + 7);
+  ctx.fillStyle = '#4a2a0c'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + 13 - w, y + 5, w, 12, 6) : ctx.rect(x + 13 - w, y + 5, w, 12); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText(t, x + 13 - w / 2, y + 14.5); ctx.restore();
 }
+function crate() { }
 function pushYards(L) {
   S.builds.forEach(b => {
     const r = yardRect(b); if (!r) return; const key = (r[0] + r[2]) / 2 + (r[1] + r[3]) / 2 + .2;
     if (b.id === 'house') {
-      const st = houseStock().slice(0, 4), tiles = []; for (let i = r[0]; i < r[2]; i++) for (let j = r[1]; j < r[3]; j++) tiles.push([i + .5, j + .5]);
-      st.forEach((s, i) => { const [x, y] = iso(tiles[i][0], tiles[i][1]); L.push([tiles[i][0] + tiles[i][1] + .3, () => { crate(x, y + 6); pile(x, y - 2, s[0], s[1]); }]); });
+      const st = houseStock().slice(0, 8), [cx, cy] = iso((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
+      L.push([key, () => st.forEach((s, i) => cell(cx + ((i % 4) - 1.5) * 31, cy + (i < 4 ? -14 : 14), s[0], s[1]))]);
       return;
     }
     const rc = bDef(b).recipes; if (!b.job) return; const rec = recOf(b), ready = bReady(b);
