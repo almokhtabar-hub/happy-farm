@@ -725,6 +725,23 @@ function hive(g) {
   ell(g, 0, -8, 3.400, 2.700, '#3a2410', '#1a0e04', .6);
   g.strokeStyle = '#2a1a08'; g.lineWidth = 1; g.beginPath(); g.moveTo(-1, -27); g.lineTo(0, -29.500); g.lineTo(1.500, -27); g.stroke();
 }
+
+/* ---------- apiary: painted stand with three hives ---------- */
+function apiary() {
+  return spr('apiary', -58, -86, 116, 100, g => {
+    shadow(g, 4, 2, 42, 15, .3);
+    const b = isoBox(g, 2, 2, 11, '#c39a5e', '#9c7742', null);
+    g.save(); poly(g, [b.L, b.B, b.Bb, b.Lb], null); g.clip(); g.strokeStyle = 'rgba(90,60,20,.25)'; g.lineWidth = .8;
+    for (let k = 1; k < 5; k++) { const t = k / 5; g.beginPath(); g.moveTo(b.Lb[0] + (b.Bb[0] - b.Lb[0]) * t, b.Lb[1] + (b.Bb[1] - b.Lb[1]) * t); g.lineTo(b.L[0] + (b.B[0] - b.L[0]) * t, b.L[1] + (b.B[1] - b.L[1]) * t); g.stroke(); }
+    g.restore();
+    g.save(); g.translate(-25, -11); g.scale(.92, .92); hive(g); g.restore();
+    g.save(); g.translate(1, -11); g.scale(1.06, 1.06); hive(g); g.restore();
+    g.save(); g.translate(25, -11); g.scale(.84, .84); hive(g); g.restore();
+    rrect(g, 34, -12, 9, 11, 2, lg(g, 34, 0, 43, 0, [[0, '#ffd23a'], [1, '#d88a0a']]), '#8a5a06', .8);
+    rrect(g, 35, -15, 7, 4, 1.2, '#8a5a2a', '#3a200a', .7);
+    for (const [fx, fy, fc] of [[-40, 6, '#ff6fa8'], [-36, 9, '#ffd23a'], [-30, 5, '#fff']]) { ell(g, fx, fy, 2.4, 2.4, fc, 'rgba(80,60,20,.3)', .5); }
+  });
+}
 function straw(g, w) {
   const R = [iso(0, -w / 2), iso(w / 2, 0), iso(0, w / 2), iso(-w / 2, 0)];
   // floor diamond
@@ -1034,6 +1051,8 @@ const BUILDS = [
     recipes: [{ id: 'flour', name: 'دقيق', in: { wheat: 3 }, out: { flour: 1 }, time: 45 }] },
   { id: 'bakery', name: 'مخبز', icon: 'bakery', img: 'b_bakery', iw: 104, ib: 6, lvl: 1, cost: 450, xp: 40, desc: 'بيخبز الدقيق عيش بلدي',
     recipes: [{ id: 'bread', name: 'عيش', in: { flour: 1 }, out: { bread: 2 }, time: 60 }] },
+  { id: 'apiary', name: 'منحل', icon: 'hive', img: 'hive', spr: 'apiary', build: 1, iw: 104, ib: 8, lvl: 1, cost: 420, xp: 35, desc: 'النحل بيعمل عسل كل شوية',
+    honey: 1 },
   { id: 'kitchen', name: 'مطعم', icon: 'kitchen', img: 'b_kitchen', iw: 112, ib: 6, lvl: 1, cost: 900, xp: 60, desc: 'بيعمل أكل من اللي بتزرعه',
     recipes: [{ id: 'salad', name: 'سلطة', in: { carrot: 1, tomato: 1 }, out: { salad: 1 }, time: 60 },
       { id: 'pie', name: 'فطيرة باللبن', in: { bread: 1, milk: 1 }, out: { pie: 1 }, time: 90 }] },
@@ -1313,7 +1332,7 @@ function openMarket(tab, afterPlot) {
       card(animalIcon(a.id, 62, 58), a.name, [a.desc, PRODUCTS[a.prod].name + ' بـ ' + PRODUCTS[a.prod].sell, 'في حظيرته ' + penCount(a.id) + ' من ' + (P.w * P.h)], a.lvl, a.cost, () => buyItem('animal', a), 'شراء');
     });
   }
-  if (marketTab === 2) BUILDS.forEach(a => card(imgIcon(a.img, 62, 58), a.name, [a.desc, a.recipes.map(r => r.name).join(' + ')], a.lvl, a.cost, () => buyItem('build', a)));
+  if (marketTab === 2) BUILDS.forEach(a => card(imgIcon(a.img, 62, 58), a.name, [a.desc, a.recipes ? a.recipes.map(r => r.name).join(' + ') : 'بيتعبى عسل لوحده'], a.lvl, a.cost, () => buyItem('build', a)));
   if (marketTab === 3) DECOR.forEach(a => card(iconFor(a, 62, 58), a.name, [a.desc, a.fruit ? 'فاكهة بـ ' + a.sell + ' كل ' + mins(a.every) : 'خبرة ' + a.xp], a.lvl, a.cost, () => buyItem('decor', a)));
   if (marketTab === 4) {
     const k = S.plots.filter((p, j) => p.open && !initiallyOpen(j)).length, np = nextPlot();
@@ -1368,11 +1387,11 @@ function buildOk(x, y) {
 }
 function placeAt(fx, fy) {
   const d = placing;
-  if (d.recipes) {
+  if (d.recipes || d.build) {
     const bx = Math.round(fx - 1), by = Math.round(fy - 1);
     if (!buildOk(bx, by)) { toast('المكان ده مش فاضي. اختار مكان على العشب'); return; }
     if (S.coins < d.cost) { toast('العملات مش كفاية'); endPlace(); return; }
-    S.coins -= d.cost; S.stats.bought++; S.builds.push({ id: d.id, x: bx, y: by, job: null });
+    S.coins -= d.cost; S.stats.bought++; S.builds.push({ id: d.id, x: bx, y: by, job: null, ht: d.id === 'apiary' ? now() : undefined });
     const [wx, wy] = iso(bx + 1, by + 1); burst(wx, wy - 20, 16, ['#ffd23a', '#fff6a0', '#ff8ab0']); addXp(d.xp || 10); dirty = true; hud(); save();
     toast('بنيت ' + d.name); endPlace(); return;
   }
@@ -1390,6 +1409,30 @@ const have = id => (S.barn[id] || 0) + (S.prod[id] || 0);
 function take(id, n) { const a = Math.min(n, S.barn[id] || 0); if (a) S.barn[id] -= a; if (n - a) S.prod[id] -= n - a; }
 const bDef = b => BUILDS.find(x => x.id === b.id);
 const recOf = b => b.job && bDef(b).recipes.find(r => r.id === b.job.r);
+const HONEY_EVERY = 150, HONEY_MAX = 4;
+const honeyOf = b => (b && b.ht !== undefined) ? Math.min(HONEY_MAX, Math.floor((now() - b.ht) / 1000 / HONEY_EVERY)) : 0;
+const honeyLeft = b => HONEY_EVERY - Math.floor(((now() - (b.ht || now())) / 1000) % HONEY_EVERY);
+function collectHoney(bi) {
+  const b = S.builds[bi]; if (!b || b.id !== 'apiary') return;
+  const n = honeyOf(b); if (!n) return;
+  S.prod.honey = (S.prod.honey || 0) + n;
+  b.ht = now() - ((now() - b.ht) % (HONEY_EVERY * 1000));
+  const [wx, wy] = iso(b.x + 1, b.y + 1);
+  float(wx, wy - 46, '+' + n + ' عسل', '#fff', '#8a5a06'); burst(wx, wy - 24, 8, ['#ffd23a', '#fff6a0']); addXp(4, wx, wy - 70);
+  dirty = true; hud(); save(); toast('جمعت ' + n + ' عسل من المنحل');
+}
+function drawBees(x, y, seed) {
+  for (let i = 0; i < 5; i++) {
+    const t = tAcc * 1.25 + i * 1.7 + seed * .7;
+    const bx = x + Math.sin(t * .9) * (20 + i * 4) + Math.cos(t * 1.7) * 5;
+    const by = y - 14 + Math.sin(t * 1.3 + i) * 11 + Math.cos(t * .7) * 4;
+    ctx.save(); ctx.translate(bx, by);
+    ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.ellipse(-2.2, -2, 2.8, 1.7, -.5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f3c13a'; ctx.beginPath(); ctx.ellipse(0, 0, 2.5, 1.8, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#3a2410'; ctx.fillRect(-.9, -1.7, 1.1, 3.4);
+    ctx.restore();
+  }
+}
 const bReady = b => { const r = recOf(b); return !!r && (now() - b.job.t) / 1000 >= r.time; };
 function startJob(bi, rid) {
   const b = S.builds[bi], r = bDef(b).recipes.find(x => x.id === rid);
@@ -1413,6 +1456,11 @@ function openBuilding(bi) {
   const body = dg.querySelector('.body');
   const row = (cvEl, html, btn) => { const it = document.createElement('div'); it.className = 'it'; cvEl.style.cssText = 'width:46px;height:44px;flex:0 0 46px'; it.appendChild(cvEl); const t = document.createElement('div'); t.innerHTML = html; it.appendChild(t); if (btn) it.appendChild(btn); body.appendChild(it); };
   const mk = (txt, cls, fn) => { const x = document.createElement('button'); x.className = 'buy ' + (cls || ''); x.textContent = txt; x.onclick = fn; return x; };
+  if (b.id === 'apiary') {
+    const n = honeyOf(b);
+    row(productIcon('honey', 46, 44), '<b>عسل × ' + n + ' في المنحل</b>' + (n >= HONEY_MAX ? 'المنحل مليان، خده' : 'باقي ' + mins(honeyLeft(b)) + ' على الواحدة الجديدة') + '<br>بيتباع بـ ' + PRODUCTS.honey.sell + ' · المنحل بيسع ' + HONEY_MAX, n ? mk('اجمع', '', () => { collectHoney(bi); openBuilding(bi); }) : mk('استنى', 'gray', closeModal));
+    return;
+  }
   if (b.job) {
     const r = recOf(b), left = Math.max(0, r.time - (now() - b.job.t) / 1000), o = Object.keys(r.out)[0];
     row(productIcon(o, 46, 44), '<b>' + r.name + '</b>' + (left > 0 ? 'جاهز بعد ' + clock(left) : 'جاهز! خده'), left > 0 ? mk('استنى', 'gray', closeModal) : mk('استلم', '', () => { collectJob(bi); closeModal(); }));
@@ -1569,7 +1617,7 @@ function tap(sx, sy) {
   const [wx, wy] = s2w(sx, sy), [fx, fy] = w2t(wx, wy), tx = Math.floor(fx), ty = Math.floor(fy);
   if (placing) { placeAt(fx, fy); return; }
   for (let bi = S.builds.length - 1; bi >= 0; bi--) { const b = S.builds[bi], dd = b.id === 'house' ? HOUSE : bDef(b), [cx, cy] = iso(b.x + 1, b.y + 1);
-    if (Math.abs(wx - cx) < dd.iw * .42 && wy > cy - dd.iw * .95 && wy < cy + 10) { if (b.id === 'house') { openFarmPanel(); } else if (b.job && bReady(b)) { collectJob(bi); } else openBuilding(bi); return; } }
+    if (Math.abs(wx - cx) < dd.iw * .42 && wy > cy - dd.iw * .95 && wy < cy + 10) { if (b.id === 'house') { openFarmPanel(); } else if (b.job && bReady(b)) { collectJob(bi); } else if (b.id === 'apiary' && honeyOf(b)) { collectHoney(bi); } else openBuilding(bi); return; } }
   if (window.yardTap && yardTap(fx, fy)) return;
   let bk = -1, bd = 1; S.animals.forEach((a, k) => { const dd = Math.hypot(a.x - fx, a.y - fy + .2); if (dd < bd) { bd = dd; bk = k; } });
   if (bk >= 0 && bd < .8) {
@@ -1662,7 +1710,12 @@ function frame(ts) {
   }]); });
   S.builds.forEach((b, bi) => { const [x, y] = iso(b.x + 1, b.y + 1); L.push([b.x + b.y + 2, () => {
     if (b.id === 'house') { imgB('h_' + (b.dir || 'dl'), x, y + 10, 120); return; }
-    const d = bDef(b); imgB(d.img, x, y + d.ib, d.iw);
+    const d = bDef(b);
+    if (b.id === 'apiary') {
+      drawSprite(apiary(), x, y + 8); drawBees(x, y - 24, bi);
+      const hn = honeyOf(b);
+      if (hn) { const bb = Math.sin(tAcc * 4 + bi) * 3; ctx.save(); ctx.translate(x, y - d.iw * .62 + bb); ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.strokeStyle = '#d8a01a'; ctx.lineWidth = 2.5; ctx.stroke(); drawProduct(ctx, 'honey', 0, 1, .72); if (hn > 1) { ctx.fillStyle = '#8a5a06'; ctx.font = '800 11px "Geeza Pro",Tahoma,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(hn, 0, 18); } ctx.restore(); }
+    } else imgB(d.img, x, y + d.ib, d.iw);
     if (b.job && !bReady(b)) {
       const im = IMGS[d.img]; const hh = im && im.naturalWidth ? d.iw * im.naturalHeight / im.naturalWidth : d.iw * 1.05;
       if (b.id === 'bakery') drawSmoke(x, y + d.ib - hh, d.iw, hh, .223, .075, false);
@@ -1884,7 +1937,8 @@ function startPlace(d) {
     if (!freeCell(undefined, undefined, pi)) { toast('حظيرة ' + d.name + ' مليانة. كبّرها الأول'); return; }
   }
   placing = d; pend = null; closeModal(); hideTip();
-  const msg = d.recipes ? 'دوس على مكان فاضي في الأرض عشان تبني ' + d.name : d.prod ? 'دوس جوه حظيرة ' + d.name + ' عشان تحط ' + d.name : 'دوس على مكان فاضي عشان تحط ' + d.name;
+  const isB = !!(d.recipes || d.build);
+  const msg = isB ? 'دوس على مكان فاضي في الأرض عشان تبني ' + d.name : d.prod ? 'دوس جوه حظيرة ' + d.name + ' عشان تحط ' + d.name : 'دوس على مكان فاضي عشان تحط ' + d.name;
   placeBar.innerHTML = msg + ' (' + fmt(d.cost) + ' عملة)<br><button id="pcx" style="margin-top:8px">إلغاء</button>';
   placeBar.style.display = 'block'; $('#pcx').onclick = endPlace; $('#harvestall').classList.remove('show');
   if (d.prod) { const P = S.pens[pi]; const [wx, wy] = iso(P.x + P.w / 2, P.y + P.h / 2); cam.s = Math.max(.9, Math.min(1.5, W / (P.w * 70))); cam.x = wx; cam.y = wy - 30; clampCam(); } else fitLand();
@@ -1894,11 +1948,11 @@ function placeAt(fx, fy) {
   if (d.kind === 'house') { const x = Math.round(fx - 1), y = Math.round(fy - 1); pend = { x, y }; if (!buildOk(x, y)) toast('المكان ده مش فاضي'); renderBar(); return; }
   if (d.kind === 'pen') { const x = Math.round(fx - d.size / 2), y = Math.round(fy - d.size / 2); pend = { x, y }; if (!rectFree([x, y, x + d.size, y + d.size])) toast('المكان ده مش فاضي'); renderBar(); return; }
   if (d.kind === 'fence') { const x = Math.round(fx), y = Math.round(fy); if (!d.a || d.b) { d.a = { x, y }; d.b = null; } else d.b = { x, y }; renderBar(); return; }
-  if (d.recipes) {
+  if (d.recipes || d.build) {
     const bx = Math.round(fx - 1), by = Math.round(fy - 1);
     if (!buildOk(bx, by)) { toast('المكان ده مش فاضي. اختار مكان على العشب'); return; }
     if (S.coins < d.cost) { toast('العملات مش كفاية'); endPlace(); return; }
-    S.coins -= d.cost; S.stats.bought++; S.builds.push({ id: d.id, x: bx, y: by, job: null });
+    S.coins -= d.cost; S.stats.bought++; S.builds.push({ id: d.id, x: bx, y: by, job: null, ht: d.id === 'apiary' ? now() : undefined });
     const [wx, wy] = iso(bx + 1, by + 1); burst(wx, wy - 20, 16, ['#ffd23a', '#fff6a0', '#ff8ab0']); addXp(d.xp || 10); dirty = true; hud(); save();
     toast('بنيت ' + d.name); endPlace(); return;
   }
