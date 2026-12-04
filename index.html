@@ -1537,6 +1537,7 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId); if (!p) return;
+  if (moveA >= 0) { const rc = cv.getBoundingClientRect(); moveAnimalTo(moveA, e.clientX - rc.left, e.clientY - rc.top); return; }
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; cam.s = pinchS * Math.hypot(a.x - b.x, a.y - b.y) / pinch0; clampCam(); return; }
   if (!dragged && tapStart && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 7) dragged = true;
@@ -1999,13 +2000,32 @@ function startEdit(h) {
   placing = { kind: 'edit', t: h.t, ref: r, idx: h.idx, size: h.size, name: h.name, dir: r.dir || 'dl' }; pend = cur; renderBar();
 }
 function editRect(d, x, y) { return [x, y, x + d.size[0], y + d.size[1]]; }
-let lpT = null;
+let lpT = null, moveA = -1;
+function animalAt(sx, sy) {
+  const [wx, wy] = s2w(sx, sy), [fx, fy] = w2t(wx, wy); let bk = -1, bd = .9;
+  S.animals.forEach((a, k) => { const dd = Math.hypot(a.x - fx, a.y - fy + .15); if (dd < bd) { bd = dd; bk = k; } });
+  return bk;
+}
+function moveAnimalTo(k, sx, sy) {
+  const a = S.animals[k], P = S.pen; if (!a || !P) return;
+  const [wx, wy] = s2w(sx, sy), [fx, fy] = w2t(wx, wy);
+  const c = Math.floor(fx - P.x), r = Math.floor(fy - P.y);
+  if (c < 0 || r < 0 || c >= P.w || r >= P.h) return;
+  if (S.animals.some((b, i) => i !== k && b.c === c && b.r === r)) return;
+  if (a.c === c && a.r === r) return;
+  a.c = c; a.r = r; a.x = P.x + c + .5; a.y = P.y + r + .5; dirty = true;
+}
 cv.addEventListener('pointerdown', e => {
   clearTimeout(lpT); if (ptrs.size !== 1 || placing || modalOpen() || window.__visit) return;
   const rc = cv.getBoundingClientRect(), sx = e.clientX - rc.left, sy = e.clientY - rc.top;
-  lpT = setTimeout(() => { if (ptrs.size !== 1 || dragged || placing || modalOpen() || window.__visit) return; const h = hitObj(sx, sy); if (h) { dragged = true; try { navigator.vibrate && navigator.vibrate(25); } catch (_) { } startEdit(h); } }, 1800);
+  lpT = setTimeout(() => {
+    if (ptrs.size !== 1 || dragged || placing || modalOpen() || window.__visit) return;
+    const k = animalAt(sx, sy);
+    if (k >= 0) { dragged = true; moveA = k; try { navigator.vibrate && navigator.vibrate(25); } catch (_) { } toast('حرّك الحيوان جوه الحظيرة'); return; }
+    const h = hitObj(sx, sy); if (h) { dragged = true; try { navigator.vibrate && navigator.vibrate(25); } catch (_) { } startEdit(h); }
+  }, 1500);
 });
-['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => clearTimeout(lpT)));
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { clearTimeout(lpT); if (moveA >= 0) { moveA = -1; dirty = true; save(); } }));
 cv.addEventListener('pointermove', () => { if (dragged) clearTimeout(lpT); });
 
 resize(); fitView(); hud(); layoutAnimals(); showProfile(); if (!S.player) setTimeout(() => askName(true), 300); else if (!S.house) setTimeout(startHouse, 300); requestAnimationFrame(frame);
