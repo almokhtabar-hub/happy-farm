@@ -2243,7 +2243,7 @@ function pushYards(L) {
     try {
       const snap = await db.collection('farms').doc(CL.uid).get();
       if (snap.exists) { const d = snap.data(); if (d.data && (!S.player || (d.ts || 0) > (S.ts || 0) + 60000)) { adopt(d); return; } }
-      await ensureProfile(); claimGrants(); listen(); processAdd(); setInterval(maybePush, 30000);
+      await ensureProfile(); claimGrants(); loadGifts(); setInterval(loadGifts, 60000); listen(); processAdd(); setInterval(maybePush, 30000);
       if (S.player) push();
     } catch (e) { CL.status = 'local'; console.warn('cloud read failed', e && e.code); }
   }
@@ -2329,6 +2329,49 @@ function pushYards(L) {
     } catch (e) { toast('حصلت مشكلة، جرب تاني'); console.warn(e.code); }
   }
   async function answer(id, ok) { try { if (ok) await db.collection('requests').doc(id).update({ status: 'accepted' }); else await db.collection('requests').doc(id).delete(); } catch (e) { toast('حصلت مشكلة، جرب تاني'); } }
+  /* ---- supply gifts ---- */
+  const utcDay = () => { const d = new Date(); return String(d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate()); };
+  CL.gifts = [];
+  async function loadGifts() {
+    if (!db || !CL.uid) return;
+    try { const q = await db.collection('gifts').where('to', '==', CL.uid).where('status', '==', 'sent').limit(30).get(); const old = CL.gifts.length; CL.gifts = q.docs.map(x => Object.assign({ id: x.id }, x.data())); if (CL.gifts.length > old) toast('وصلتلك هدية من جار! افتح الجيران'); } catch (e) { }
+  }
+  async function sendGift(toUid, kind, item, amount) {
+    if (!CL.uid || toUid === CL.uid) { toast('مينفعش تبعت لنفسك'); return false; }
+    amount = Math.floor(amount); if (!(amount >= 1)) return false;
+    if (kind === 'coins') { if (amount > 500) { toast('الحد 500 عملة في الهدية'); return false; } if (S.coins < amount) { toast('العملات مش كفاية'); return false; } }
+    else { if (amount > 50 || have(item) < amount) { toast('مفيش كمية كفاية'); return false; } }
+    const day = utcDay(), cref = db.collection('gcount').doc(CL.uid + '_' + day); let n = 0, c = 0;
+    try { const s = await cref.get(); if (s.exists) { n = s.data().n; c = s.data().c; } } catch (e) { }
+    if (n >= 20) { toast('وصلت للحد اليومي (20 هدية)'); return false; }
+    if (kind === 'coins' && c + amount > 5000) { toast('وصلت للحد اليومي للعملات (5000)'); return false; }
+    const n2 = n + 1, c2 = c + (kind === 'coins' ? amount : 0), b = db.batch();
+    b.set(cref, { u: CL.uid, d: day, n: n2, c: c2 });
+    const g = { from: CL.uid, to: toUid, kind, amount, status: 'sent', d: day }; if (kind === 'item') g.item = item;
+    b.set(db.collection('gifts').doc(CL.uid + '_' + day + '_' + n2), g);
+    try { await b.commit(); } catch (e) { toast('الهدية ماوصلتش. جرب تاني'); console.warn('gift', e && e.code); return false; }
+    if (kind === 'coins') S.coins -= amount; else take(item, amount);
+    save(); hud(); toast('بعتّ الهدية'); return true;
+  }
+  async function claimGift(id) {
+    const g = CL.gifts.find(x => x.id === id); if (!g) return;
+    try { await db.collection('gifts').doc(id).update({ status: 'claimed' }); } catch (e) { toast('الهدية اتاخدت قبل كده'); loadGifts(); return; }
+    if (g.kind === 'coins') S.coins = (S.coins || 0) + g.amount; else S.prod[g.item] = (S.prod[g.item] || 0) + g.amount;
+    CL.gifts = CL.gifts.filter(x => x.id !== id); save(); hud(); toast('استلمت الهدية');
+  }
+  function giftDlg(uid) {
+    const nm = (CL.profiles[uid] || {}).name || 'جارك';
+    const stock = houseStock().slice(0, 3);
+    const d = dlg('هدية لـ ' + esc(nm), '<div class="msg">الحد اليومي: 20 هدية و 5000 عملة. العملات بتتخصم منك وبتوصل لجارك.</div><div id="gl" style="padding:6px 14px 12px"></div>');
+    const l = d.querySelector('#gl'); let h = '';
+    [50, 100, 500].forEach(a => h += '<div class="it2"><span>' + a + ' عملة</span><button class="buy" data-c="' + a + '" style="min-width:70px;margin:0">ابعت</button></div>');
+    stock.forEach(s => { const q = Math.min(5, s[1]); h += '<div class="it2"><span>' + q + ' × ' + esc(nm0(s[0])) + '</span><button class="buy alt" data-i="' + s[0] + '" data-q="' + q + '" style="min-width:70px;margin:0">ابعت</button></div>'; });
+    l.innerHTML = h;
+    l.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => { b.disabled = true; if (await sendGift(uid, 'coins', null, +b.dataset.c)) closeModal(); else b.disabled = false; });
+    l.querySelectorAll('[data-i]').forEach(b => b.onclick = async () => { b.disabled = true; if (await sendGift(uid, 'item', b.dataset.i, +b.dataset.q)) closeModal(); else b.disabled = false; });
+  }
+  const nm0 = id => { try { return nm(id); } catch (e) { return id; } };
+  window.CL.test = window.CL.test || {}; Object.assign(window.CL.test, { sendGift, claimGift, loadGifts });
   function shareLink() { return location.origin + location.pathname + '?add=' + CL.code; }
   function openNeighbours() {
     if (modalOpen()) closeModal();
@@ -2340,8 +2383,11 @@ function pushYards(L) {
     const fill = () => { const l = d.querySelector('#nlist'); if (!l) return; let h = '';
       if (CL.inc.length) h += '<div class="msg" style="padding:6px 0 2px">طلبات جيران</div>' + CL.inc.map(r => '<div class="it2"><span>' + esc(r.fromName || 'لاعب') + '</span><button class="buy" data-a="' + r.id + '" style="min-width:60px;margin:0">اقبل</button><button class="buy gray" data-r="' + r.id + '" style="min-width:50px;margin:0">لأ</button></div>').join('');
       if (CL.out.length) h += '<div class="msg" style="padding:6px 0 2px">في انتظار الرد</div>' + CL.out.map(r => '<div class="it2"><span>' + esc((CL.profiles[r.to] || {}).name || 'لاعب') + '</span><button class="buy gray" data-r="' + r.id + '" style="min-width:60px;margin:0">إلغاء</button></div>').join('');
-      if (CL.nb.length) h += '<div class="msg" style="padding:6px 0 2px">جيرانك (' + CL.nb.length + ')</div>' + CL.nb.map(n => '<div class="it2"><span>' + esc((CL.profiles[n.uid] || {}).name || 'لاعب') + '</span><button class="buy" data-v="' + n.uid + '" style="min-width:60px;margin:0">زور</button><button class="buy gray" data-r="' + n.id + '" style="min-width:50px;margin:0">شيل</button></div>').join('');
+      if (CL.nb.length) h += '<div class="msg" style="padding:6px 0 2px">جيرانك (' + CL.nb.length + ')</div>' + CL.nb.map(n => '<div class="it2"><span>' + esc((CL.profiles[n.uid] || {}).name || 'لاعب') + '</span><button class="buy" data-v="' + n.uid + '" style="min-width:60px;margin:0">زور</button><button class="buy alt" data-g="' + n.uid + '" style="min-width:50px;margin:0">هدية</button><button class="buy gray" data-r="' + n.id + '" style="min-width:50px;margin:0">شيل</button></div>').join('');
+      if (CL.gifts.length) h = '<div class="msg" style="padding:6px 0 2px">هدايا وصلتلك</div>' + CL.gifts.map(g => '<div class="it2"><span>' + (CL.profiles[g.from] ? esc(CL.profiles[g.from].name) : 'جار') + ': ' + (g.kind === 'coins' ? g.amount + ' عملة' : g.amount + ' × ' + esc(nm0(g.item))) + '</span><button class="buy" data-k="' + g.id + '" style="min-width:60px;margin:0">استلم</button></div>').join('') + h;
       l.innerHTML = h;
+      l.querySelectorAll('[data-k]').forEach(b => b.onclick = () => claimGift(b.dataset.k));
+      l.querySelectorAll('[data-g]').forEach(b => b.onclick = () => giftDlg(b.dataset.g));
       l.querySelectorAll('[data-a]').forEach(b => b.onclick = () => answer(b.dataset.a, true));
       l.querySelectorAll('[data-r]').forEach(b => b.onclick = () => answer(b.dataset.r, false));
       l.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { closeModal(); visitFarm(b.dataset.v); }); };
@@ -2400,7 +2446,7 @@ function pushYards(L) {
     return '<div class="msg" style="padding:4px 0">المزرعة: ' + st + '</div>' + (CL.linked ? '<div class="msg" style="padding:2px 0">الحساب: ' + esc(CL.email) + '</div>' : (CL.uid ? '<button class="buy" id="glink" style="width:100%;margin-bottom:6px">احفظ حسابك بجوجل</button><button class="buy alt" id="gsign" style="width:100%">دخول بحساب جوجل (جهاز جديد)</button>' : '')) + (CL.code ? '<div class="msg" style="padding:6px 0 0">الـID (كود الجيران): <b style="direction:ltr;display:inline-block;letter-spacing:3px">' + CL.code + '</b> <button class="buy alt" style="width:auto;min-width:70px;margin:0 6px;padding:4px 10px" onclick="copyId(this)">انسخ</button></div>' : '');
   };
   CL.bind = d => { const a = d.querySelector('#glink'), b = d.querySelector('#gsign'); if (a) a.onclick = linkGoogle; if (b) b.onclick = signInGoogle; };
-  CL.test = { sendRequest, answer, visitFarm, backHome, push };
+  CL.test = Object.assign(CL.test || {}, { sendRequest, answer, visitFarm, backHome, push });
   renderBar();
   init();
 })();
