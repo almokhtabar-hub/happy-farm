@@ -415,7 +415,7 @@ function plant(g, kind, stage, x, y, s) {
       for (let k = 0; k < 7; k++) { const a = Math.PI * 2 * k / 7; ell(g, Math.cos(a) * 5 * h, -2 + Math.sin(a) * 2.500 * h, 3.600 * h + 1, 2.400 * h + .8, k % 2 ? '#4fae2e' : '#6cc83c', '#2f7a18', .5); }
       if (ripe) for (const [fx, fy] of [[-5, -10], [4, -13], [0, -6], [6, -5], [-3, -17]]) {
         qline(g, fx * .5, -1, fx * .6, fy * .5, fx, fy + 3, '#3f8a1a', 1);
-        ell(g, fx, fy, 3.200, 3, '#f06fb3', '#a82a74', .6); ell(g, fx - .8, fy - .8, 1.800, 1.500, '#ffb3dc');
+        ell(g, fx, fy, 3.200, 3, '#e585b6', '#a8527f', .6); ell(g, fx - .8, fy - .8, 1.800, 1.500, '#f6c4dc');
       }
       break;
     }
@@ -921,7 +921,7 @@ const DECOR = [
   { id: 'fountain', name: 'نافورة', icon: 'fountain', lvl: 4, cost: 350, xp: 30, desc: 'نافورة مية حجر' },
   { id: 'balloon', name: 'بالون هوا', icon: 'balloon', lvl: 6, cost: 700, xp: 60, desc: 'بالون ملون في السما' },
 ];
-const ASLOTS = [[10, 4], [10, 7], [1, 7], [9, 10]];
+const ASLOTS = [[9, 6], [9, 8], [0, 9], [11, 10]];
 const BSLOTS = [[7, 0], [0, 1]];
 const DSLOTS = [[5, 1], [11, 1], [0, 6], [11, 10], [8, 11], [6, 0]];
 const NBRS = [
@@ -938,7 +938,7 @@ const GOALS = [
 ];
 const needXp = l => 40 + (l - 1) * 35;
 const plotUnlockCost = k => 40 + k * 30;
-const initiallyOpen = i => (Math.floor(i / PC) < 2);
+const initiallyOpen = i => (Math.floor(i / PC) < 4);
 
 /* ---------- state ---------- */
 let S;
@@ -1057,7 +1057,7 @@ function clampCam() {
   cam.x = Math.max(-lx - 60, Math.min(lx + 60, cam.x));
   cam.y = Math.max(ly - 60, Math.min(250 + 60, cam.y));
 }
-function fitView() { cam.s = Math.max(.6, Math.min(1.9, W / 330)); cam.x = 30; cam.y = 196; clampCam(); }
+function fitView() { cam.s = Math.max(.6, Math.min(1.9, W / 300)); cam.x = 25; cam.y = 128; clampCam(); }
 addEventListener('resize', resize);
 const w2s = (wx, wy) => [(wx - cam.x) * cam.s + W / 2, (wy - cam.y) * cam.s + H / 2];
 const s2w = (sx, sy) => [(sx - W / 2) / cam.s + cam.x, (sy - H / 2) / cam.s + cam.y];
@@ -1066,8 +1066,8 @@ const w2t = (wx, wy) => { const a = wy / 16, b = wx / 32; return [(a + b) / 2, (
 /* ---------- world layout ---------- */
 const occ = new Set(), ok = (x, y) => x + ',' + y;
 const mark = (x, y, w, h) => { for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) occ.add(ok(i, j)); };
-mark(PX0 - 2, PY0 - 2, PC + 3, PC + 3);
-mark(0, 3, 2, 3); mark(4, 0, 3, 2); mark(3, 10, 4, 2);
+mark(PX0 - 1, PY0 - 1, PC + 4, PC + 4);
+mark(-1, 4, 3, 4); mark(4, 0, 3, 2); mark(3, 11, 4, 2);
 ASLOTS.forEach(s => mark(s[0], s[1], 2, 2)); BSLOTS.forEach(s => mark(s[0], s[1], 2, 2)); DSLOTS.forEach(s => mark(s[0], s[1], 1, 1));
 const scenery = [];
 for (let x = -9; x < 21; x++) for (let y = -12; y < 24; y++) {
@@ -1082,10 +1082,9 @@ for (let x = -9; x < 21; x++) for (let y = -12; y < 24; y++) {
   else if (r2 < .30) scenery.push({ k: 'tuft', v: Math.floor(rnd(x, y, 82) * 5), x: fx, y: fy });
 }
 const bandTiles = [];
-for (let x = PX0 - 2; x <= PX0 + PC; x++) for (const y of [PY0 - 2, PY0 - 1]) bandTiles.push({ x, y, kind: 'wheat' });
-for (let y = PY0; y <= PY0 + PC; y++) for (const x of [PX0 - 2, PX0 - 1]) bandTiles.push({ x, y, kind: 'clover' });
-for (let x = PX0; x < PX0 + PC; x++) bandTiles.push({ x, y: PY0 + PC, kind: 'clover' });
-for (let y = PY0; y < PY0 + PC; y++) bandTiles.push({ x: PX0 + PC, y, kind: 'wheat' });
+for (let x = PX0 - 1; x <= PX0 + PC; x++) bandTiles.push({ x, y: PY0 - 1, kind: 'wheat' });
+for (let x = PX0 + PC; x <= PX0 + PC + 1; x++) for (let y = PY0; y <= PY0 + 1; y++) bandTiles.push({ x, y, kind: 'clover', mix: (x + y) % 3 === 0 });
+for (let x = PX0; x < PX0 + PC; x++) for (const y of [PY0 + PC, PY0 + PC + 1]) bandTiles.push({ x, y, kind: 'clover', mix: (x * 2 + y) % 3 === 0 });
 const plotXY = i => [PX0 + (i % PC), PY0 + Math.floor(i / PC)];
 
 /* ---------- floats & particles ---------- */
@@ -1388,14 +1387,14 @@ function frame(ts) {
   // depth list
   const L = [];
   scenery.forEach(o => { const [x, y] = iso(o.x, o.y); if (x < tlx - 60 || x > brx + 60 || y < tly - 20 || y > bry + 120) return; L.push([o.x + o.y, () => drawSprite(o.k === 'tree' ? tree(o.v) : o.k === 'bush' ? bush(o.v) : o.k === 'rock' ? rock() : tuft(o.v), x, y)]); });
-  bandTiles.forEach(b => { const [x, y] = iso(b.x + .5, b.y + .5); L.push([b.x + b.y + 1, () => drawSprite(cropTile(b.kind, 3), x, y)]); });
+  bandTiles.forEach(b => { const [x, y] = iso(b.x + .5, b.y + .5); L.push([b.x + b.y + 1, () => drawSprite(cropTile(b.kind, b.mix ? 2 : 3), x, y)]); });
   S.plots.forEach((p, i) => { if (!p.open || !p.crop) return; const [tx, ty] = plotXY(i), [x, y] = iso(tx + .5, ty + .5), st = pStage(p); L.push([tx + ty + 1, () => {
     drawSprite(cropTile(CROP[p.crop].kind, st), x, y);
     if (st === 3) { const b = Math.sin(tAcc * 4 + i) * 2; ctx.save(); ctx.globalAlpha = .55 + .35 * Math.sin(tAcc * 3 + i); ctx.fillStyle = '#fff6a0'; const sp = (tAcc * 1.3 + i * .37) % 1; ctx.beginPath(); ctx.arc(x + (i % 3 - 1) * 12, y - 8 - sp * 26 + b * 0, 1.8, 0, 7); ctx.fill(); ctx.restore(); }
     else if (st < 3 && p.crop) { const f = 1 - pLeft(p) / CROP[p.crop].time; if (f > 0) { ctx.fillStyle = 'rgba(40,20,5,.55)'; ctx.fillRect(x - 12, y + 12, 24, 3.5); ctx.fillStyle = '#9be03c'; ctx.fillRect(x - 11.2, y + 12.7, 22.4 * f, 2); } }
   }]); });
   // windmill
-  { const [x, y] = iso(1.2, 4.3); L.push([1.2 + 4.3 + 1, () => { drawSprite(windmillBody(), x, y); ctx.save(); ctx.translate(x, y); windmillBlades(ctx, tAcc * .7); ctx.restore(); }]); }
+  { const [x, y] = iso(2.2, 5); L.push([2.2 + 5 + 1, () => { ctx.save(); ctx.translate(x, y); ctx.scale(1.4, 1.4); drawSprite(windmillBody(), 0, 0); windmillBlades(ctx, tAcc * .7); ctx.restore(); }]); }
   { const [x, y] = iso(5, 0.8); L.push([5 + .8 + 1, () => { drawSprite(barn(), x, y); }]); }
   S.animals.forEach(a => { const s = ASLOTS[a.slot], [x, y] = iso(s[0] + 1, s[1] + 1), d = ANIMALS.find(q => q.id === a.id); L.push([s[0] + s[1] + 2, () => {
     drawSprite(pen(d.icon, 2), x, y);
@@ -1407,7 +1406,7 @@ function frame(ts) {
     else if (b.id === 'fountain') { drawSprite(fountain(), x, y); } else if (b.id === 'fence') { ctx.save(); ctx.translate(x, y); fenceRun(ctx, [-28, 14], [28, -14], 4, '#c9935a', '#e2b87c', 16); ctx.restore(); }
     else if (b.id === 'balloon') drawSprite(balloon(), x, y - 10 + Math.sin(tAcc * 1.2) * 4);
   }]); });
-  L.push([2 + 9 + 1, () => { const [x, y] = iso(1, 9.5); drawSprite(hay(), x, y); }]);
+  L.push([2 + 9 + 1, () => { const [x, y] = iso(0, 10); drawSprite(hay(), x, y); }]);
   L.sort((a, b) => a[0] - b[0]); L.forEach(o => o[1]());
   // particles
   for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t += dt; if (p.t > p.life) { parts.splice(i, 1); continue; } p.vy += 160 * dt; p.x += p.vx * dt; p.y += p.vy * dt; ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
