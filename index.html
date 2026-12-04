@@ -2322,7 +2322,7 @@ function pile(x, y, id, n, dim) {
 function cell(x, y, id, n) {
   const ic = iconFor(id, 24); if (ic) ctx.drawImage(ic, x - 12, y - 12, 24, 24);
   const t = String(n); ctx.save(); ctx.direction = 'ltr'; ctx.font = '900 8.5px system-ui'; ctx.textAlign = 'center'; const w = Math.max(12, ctx.measureText(t).width + 5);
-  const bx = x + 11 - w, by = y - 16;
+  const bx = x + 11 - w, by = y + 12 - 10;
   ctx.fillStyle = '#4a2a0c'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, w, 10.5, 5) : ctx.rect(bx, by, w, 10.5); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.fillText(t, bx + w / 2, by + 7.8); ctx.restore();
 }
@@ -2332,7 +2332,7 @@ function pushYards(L) {
     const r = yardRect(b); if (!r) return; const key = (r[0] + r[2]) / 2 + (r[1] + r[3]) / 2 + .2;
     if (b.id === 'house') {
       const st = houseStock().slice(0, 6), [cx, cy] = iso((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
-      L.push([key, () => st.forEach((s, i) => cell(cx + ((i % 3) - 1) * 29, cy + (i < 3 ? -11 : 11), s[0], s[1]))]);
+      L.push([key, () => st.forEach((s, i) => cell(cx + ((i % 3) - 1) * 30, cy + (i < 3 ? -12 : 12), s[0], s[1]))]);
       return;
     }
     const rc = bDef(b).recipes; if (!b.job) return; const rec = recOf(b), ready = bReady(b);
