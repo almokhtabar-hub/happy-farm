@@ -2021,7 +2021,7 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
   const ST = (() => { try { return Object.assign({ lang: 'ar', music: .5, fx: .7, mute: false }, JSON.parse(localStorage.getItem(SK))); } catch (e) { return { lang: 'ar', music: .5, fx: .7, mute: false }; } })();
   const saveSt = () => { try { localStorage.setItem(SK, JSON.stringify(ST)); } catch (e) { } };
   /* one-time reset so a saved mute or a zero slider from an older build cannot leave the game silent */
-  try { if (localStorage.getItem('hf_au2') !== '1') { ST.mute = false; ST.music = Math.max(ST.music || 0, .5); ST.fx = Math.max(ST.fx || 0, .7); localStorage.setItem('hf_au2', '1'); saveSt(); } } catch (e) { }
+  try { if (localStorage.getItem('hf_au3') !== '1') { ST.mute = false; ST.music = Math.max(ST.music || 0, .5); ST.fx = Math.max(ST.fx || 0, .7); localStorage.setItem('hf_au3', '1'); saveSt(); } } catch (e) { }
   window.HFSET = ST;
 
   /* ---------- audio (all synthesised in the browser: original, CC0) ---------- */
@@ -2129,7 +2129,7 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
   /* ---------- buttons next to zoom ---------- */
   const zr = $('#zoomrow'), gear = document.createElement('div'), mu = document.createElement('div');
   gear.className = 'zb sp'; gear.textContent = '⚙'; gear.title = 'الإعدادات'; gear.onclick = () => { if (!modalOpen()) openSettings(); };
-  mu.className = 'zb sp'; mu.onclick = () => { ST.mute = !ST.mute; saveSt(); vols(); syncMute(); auInit(); };
+  mu.className = 'zb sp'; mu.onclick = () => { ST.mute = !ST.mute; saveSt(); vols(); syncMute(); if (!ST.mute) { auInit(); setTimeout(() => sfx('chime'), 120); } try { toast(ST.mute ? 'الصوت مقفول' : 'الصوت شغال'); } catch (e) { } };
   function syncMute() { const run = !!(Au.mu && !Au.mu.paused); const ag = document.getElementById('adiag'); if (ag) ag.textContent = audioDiag(); mu.textContent = ST.mute ? '🔇' : '🔊'; mu.style.opacity = !ST.mute && !run ? '.45' : '1'; mu.title = ST.mute ? 'الصوت مقفول، دوس عشان تفتحه' : run ? 'الصوت شغال، دوس عشان تقفله' : 'دوس في أي مكان عشان الصوت يشتغل'; mu.dataset.state = ST.mute ? 'muted' : run ? 'on' : 'waiting'; }
   setInterval(syncMute, 700);
   zr.insertBefore(gear, zr.firstChild); zr.insertBefore(mu, zr.firstChild); syncMute();
@@ -2201,7 +2201,7 @@ function wbasket(g, y, w, h) {
 function goodsIcon(id, s) {
   id = ({ fur: 'wool', gmilk: 'milk' })[id] || id;
   const cv = document.createElement('canvas'); cv.width = s * 2; cv.height = s * 2;
-  const g = cv.getContext('2d'); g.scale(s * 2 / 26, s * 2 / 26); g.lineJoin = 'round'; g.lineCap = 'round';
+  const g = cv.getContext('2d'), k = s * 2 / 26; g.translate(s, s); g.scale(k, k); g.translate(-13, -13); g.lineJoin = 'round'; g.lineCap = 'round';
   const col = GCOL[id] || '#c98a4a', shp = GSHAPE[id] || 'round';
   const rim = 16.2, W = 10.6;
   if (id === 'egg') {
@@ -2320,9 +2320,9 @@ function pile(x, y, id, n, dim) {
   ctx.fillStyle = '#fff'; ctx.fillText(t, x, y + 15); ctx.restore();
 }
 function cell(x, y, id, n) {
-  const ic = iconFor(id, 24); if (ic) ctx.drawImage(ic, x - 12, y - 12, 24, 24);
+  const ic = iconFor(id, 26); if (ic) ctx.drawImage(ic, x - 13, y - 13, 26, 26);
   const t = String(n); ctx.save(); ctx.direction = 'ltr'; ctx.font = '900 9px system-ui'; ctx.textAlign = 'center'; const w = Math.max(13, ctx.measureText(t).width + 6);
-  const bx = x + 13 - w, by = y - 24;
+  const bx = x + 12 - w, by = y - 17;
   ctx.fillStyle = '#4a2a0c'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, w, 11, 5.5) : ctx.rect(bx, by, w, 11); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.fillText(t, bx + w / 2, by + 8.2); ctx.restore();
 }
@@ -2332,7 +2332,7 @@ function pushYards(L) {
     const r = yardRect(b); if (!r) return; const key = (r[0] + r[2]) / 2 + (r[1] + r[3]) / 2 + .2;
     if (b.id === 'house') {
       const st = houseStock().slice(0, 8), [cx, cy] = iso((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
-      L.push([key, () => st.forEach((s, i) => cell(cx + ((i % 4) - 1.5) * 31, cy + (i < 4 ? -14 : 14), s[0], s[1]))]);
+      L.push([key, () => st.forEach((s, i) => cell(cx + ((i % 4) - 1.5) * 32, cy + (i < 4 ? -15 : 15), s[0], s[1]))]);
       return;
     }
     const rc = bDef(b).recipes; if (!b.job) return; const rec = recOf(b), ready = bReady(b);
