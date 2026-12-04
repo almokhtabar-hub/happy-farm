@@ -1074,7 +1074,7 @@ let S;
 function fresh() {
   const t = now();
   return {
-    v: 4, player: '', av: null, house: 0, land: [0, 0, 12, 12], landN: 0, pen: null, fences: [], name: 'المزاريظة', coins: 1000, gold: 3, xp: 0, level: 1,
+    v: 4, player: '', av: null, house: 0, land: [0, 0, 12, 12], landN: 0, pen: null, pens: null, fences: [], name: 'المزاريظة', coins: 1000, gold: 3, xp: 0, level: 1,
     plots: Array.from({ length: PC * PC }, (_, i) => ({ open: initiallyOpen(i), crop: null, t: 0, wet: 0 })),
     barn: {}, prod: {}, animals: [], builds: [], decor: [],
     gift: 0, stats: { planted: 0, harvested: 0, earned: 0, bought: 0 }, claimed: {}, nbr: {}, hand: null, created: t,
@@ -1306,8 +1306,13 @@ function openMarket(tab, afterPlot) {
     b.onclick = () => { if (locked) toast('محتاج ليفل ' + lvl); else onBuy(); }; c.appendChild(b); grid.appendChild(c);
   };
   if (marketTab === 0) CROPS.forEach(c => card(cropIcon(c.kind, 62, 58), c.name, [(c.cat ? c.cat + ' · ' : '') + 'تنمو في ' + mins(c.time), 'بتتباع بـ ' + c.sell + ' · خبرة ' + c.xp], c.lvl, c.cost, () => { S.hand = c.id; closeModal(); toast('اختارت ' + c.name + '. دوس على أرض فاضية تزرعه'); if (afterPlot !== undefined) plantAt(afterPlot, c.id); }, 'اختار'));
-  if (marketTab === 1) { if (!S.pen) card(iconFor({ icon: 'fence' }, 62, 58), 'حظيرة', ['ابنيها في المكان اللي تحبه', 'وتقدر تكبّرها بعدين'], 1, penCost(3), startPen, 'ابني'); else card(iconFor({ icon: 'fence' }, 62, 58), 'كبّر الحظيرة', ['دلوقتي ' + S.pen.w + '×' + S.pen.h, 'بتتسع ' + (S.pen.w * S.pen.h) + ' حيوان'], 1, penCost(S.pen.w + 1) - penCost(S.pen.w), enlargePen, 'كبّر'); }
-  if (marketTab === 1) ANIMALS.forEach(a => card(animalIcon(a.id, 62, 58), a.name, [a.desc, PRODUCTS[a.prod].name + ' بـ ' + PRODUCTS[a.prod].sell], a.lvl, a.cost, () => buyItem('animal', a), 'شراء'));
+  if (marketTab === 1) {
+    ANIMALS.filter(a => penOfType(a.id) < 0).forEach(a => card(animalIcon(a.id, 62, 58), 'حظيرة ' + a.name, ['كل نوع له حظيرة لوحده', 'ابنيها وبعدها تقدر تحط ' + a.name], 1, penCost(3), () => startPenFor(a.id, a), 'ابني'));
+    ANIMALS.forEach(a => {
+      const pi = penOfType(a.id); if (pi < 0) return; const P = pens()[pi];
+      card(animalIcon(a.id, 62, 58), a.name, [a.desc, PRODUCTS[a.prod].name + ' بـ ' + PRODUCTS[a.prod].sell, 'في حظيرته ' + penCount(a.id) + ' من ' + (P.w * P.h)], a.lvl, a.cost, () => buyItem('animal', a), 'شراء');
+    });
+  }
   if (marketTab === 2) BUILDS.forEach(a => card(imgIcon(a.img, 62, 58), a.name, [a.desc, a.recipes.map(r => r.name).join(' + ')], a.lvl, a.cost, () => buyItem('build', a)));
   if (marketTab === 3) DECOR.forEach(a => card(iconFor(a, 62, 58), a.name, [a.desc, a.fruit ? 'فاكهة بـ ' + a.sell + ' كل ' + mins(a.every) : 'خبرة ' + a.xp], a.lvl, a.cost, () => buyItem('decor', a)));
   if (marketTab === 4) {
@@ -1572,7 +1577,7 @@ function tap(sx, sy) {
     if (animalReady(a)) { animalCollect(bk); hideTip(); } else { const left = d.every - (now() - a.last) / 1000; const [px, py] = iso(a.x, a.y); showTip('a', bk, d.name + '<br>' + PRODUCTS[d.prod].name + ' بعد ' + clock(left), px, py - 40, 1 - left / d.every); }
     return;
   }
-  if (S.pen && inRect(fx, fy, S.pen)) { openMarket(1); return; }
+  { const pi = penAt(fx, fy); if (pi >= 0) { openPen(pi); return; } }
   if (tapDecor(fx, fy)) return;
   
   // plots
@@ -1648,8 +1653,8 @@ function frame(ts) {
     if (st === 3) { const b = Math.sin(tAcc * 4 + i) * 2; ctx.save(); ctx.globalAlpha = .55 + .35 * Math.sin(tAcc * 3 + i); ctx.fillStyle = '#fff6a0'; const sp = (tAcc * 1.3 + i * .37) % 1; ctx.beginPath(); ctx.arc(x + (i % 3 - 1) * 12, y - 8 - sp * 26 + b * 0, 1.8, 0, 7); ctx.fill(); ctx.restore(); }
     else if (st < 3 && p.crop) { const f = 1 - pLeft(p) / CROP[p.crop].time; if (f > 0) { ctx.fillStyle = 'rgba(40,20,5,.55)'; ctx.fillRect(x - 12, y + 12, 24, 3.5); ctx.fillStyle = '#9be03c'; ctx.fillRect(x - 11.2, y + 12.7, 22.4 * f, 2); } }
   }]); });
-  if (S.pen) { const P = S.pen; L.push([P.x + P.y - .5, () => diamond([P.x, P.y, P.x + P.w, P.y + P.h], '#d9b45a', .85)]); pushFenceRect(L, P.x, P.y, P.x + P.w, P.y + P.h, '#a8733a', '#d9a05c', 15); }
-  S.animals.forEach((a, k) => { const [x, y] = iso(a.x, a.y), d = ANIMALS.find(q => q.id === a.id); L.push([a.x + a.y + 1.2, () => {
+  pens().forEach(P => { L.push([P.x + P.y - .5, () => diamond([P.x, P.y, P.x + P.w, P.y + P.h], PENCOL, .85)]); pushFenceRect(L, P.x, P.y, P.x + P.w, P.y + P.h, '#a8733a', '#d9a05c', 15); L.push([P.x + P.w + P.y + P.h + .45, () => penSign(P)]); });
+  S.animals.forEach((a, k) => { if (!isFinite(a.x) || !isFinite(a.y)) return; const [x, y] = iso(a.x, a.y), d = ANIMALS.find(q => q.id === a.id); L.push([a.x + a.y + 1.2, () => {
     const im = d.id === 'cow' ? 'cow' : 'a_' + d.id, bob = Math.abs(Math.sin(tAcc * 1.6 + k * 2)) * 1.5;
     ctx.save(); ctx.globalAlpha = .25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y + 2, d.w * ASC * .3, d.w * ASC * .1, 0, 0, 7); ctx.fill(); ctx.restore();
     imgB(im, x, y + 4 - bob, d.w * ASC);
@@ -1706,7 +1711,7 @@ function usedRects(skip) {
   const a = [];
   S.plots.forEach((p, i) => { if (p.open && p !== skip) { const c = plotXY(i); a.push([c[0], c[1], c[0] + 1, c[1] + 1]); } });
   S.builds.forEach(b => { if (b !== skip) a.push([b.x, b.y, b.x + 2, b.y + 2]); });
-  if (S.pen && S.pen !== skip) a.push([S.pen.x, S.pen.y, S.pen.x + S.pen.w, S.pen.y + S.pen.h]);
+  (S.pens || []).forEach(p => { if (p !== skip) a.push([p.x, p.y, p.x + p.w, p.y + p.h]); });
   S.decor.forEach(d => { if (d !== skip) a.push([Math.floor(d.x), Math.floor(d.y), Math.floor(d.x) + 1, Math.floor(d.y) + 1]); });
   return a;
 }
@@ -1714,14 +1719,46 @@ const rectFree = (r, skip) => landOk(r) && !usedRects(skip).some(u => hit2(r, u)
 function buildOk(x, y) { return rectFree([x, y, x + 2, y + 2]); }
 let pend = null, forceModal = false;
 const penCost = n => 80 + n * n * 20;
+/* ---------- pens: a fenced section per animal type ---------- */
+const PENCOL = '#e2d1a0';
+const anName = t => (ANIMALS.find(a => a.id === t) || { name: '' }).name;
+const pens = () => { if (!S.pens) penMigrate(); return S.pens; };
+const penOfType = t => pens().findIndex(p => p.type === t);
+const penCount = t => S.animals.filter(a => a.id === t).length;
+function penMigrate() {
+  if (S.pens && (S.pens.length || !S.pen)) return;
+  const old = S.pen;
+  if (!old) { S.pens = []; delete S.pen; return; }
+  const cnt = {}; S.animals.forEach(a => { cnt[a.id] = (cnt[a.id] || 0) + 1; });
+  let main = null, best = 0; for (const k in cnt) if (cnt[k] > best) { best = cnt[k]; main = k; }
+  S.pens = [{ x: old.x, y: old.y, w: old.w, h: old.h, type: main || 'chicken' }];
+  S.animals.forEach(a => { a.p = 0; });
+  delete S.pen;
+  layoutAnimals();
+}
+function penAt(fx, fy) { const P = pens(); for (let i = P.length - 1; i >= 0; i--) if (inRect(fx, fy, P[i])) return i; return -1; }
+function penSign(P) {
+  const [x, y] = iso(P.x + .45, P.y + P.h + .5);
+  ctx.save();
+  ctx.fillStyle = 'rgba(20,40,10,.18)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 9, 3.5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#8a5a2a'; ctx.fillRect(x - 2, y - 22, 4, 22);
+  rrect(ctx, x - 16, y - 43, 32, 23, 4, '#f6e7c2', '#7a4a22', 1.4);
+  const im = IMGS['a_' + P.type];
+  if (im && im.naturalWidth) { const w = 22, h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, x - w / 2, y - 42 + (21 - h) / 2, w, h); }
+  ctx.restore();
+}
+
 const landCost = () => 150 + 120 * (S.landN || 0);
 const fenceCost = (a, b) => 8 * (Math.abs(a.x - b.x) + Math.abs(a.y - b.y)) * 2;
-function layoutAnimals() { if (!S.pen) return; S.animals.forEach(a => { a.x = S.pen.x + a.c + .5; a.y = S.pen.y + a.r + .5; }); }
-function freeCell(fx, fy) {
-  if (!S.pen) return null; const used = new Set(S.animals.map(a => a.c + ',' + a.r)); let best = null, bd = 1e9;
-  for (let r = 0; r < S.pen.h; r++) for (let c = 0; c < S.pen.w; c++) {
+function layoutAnimals() {
+  pens().forEach((P, pi) => S.animals.forEach(a => { if ((a.p | 0) === pi) { a.x = P.x + a.c + .5; a.y = P.y + a.r + .5; } }));
+}
+function freeCell(fx, fy, pi) {
+  const P = pens()[pi]; if (!P) return null;
+  const used = new Set(S.animals.filter(a => (a.p | 0) === pi).map(a => a.c + ',' + a.r)); let best = null, bd = 1e9;
+  for (let r = 0; r < P.h; r++) for (let c = 0; c < P.w; c++) {
     if (used.has(c + ',' + r)) continue;
-    const d = fx === undefined ? r * 100 + c : Math.hypot(S.pen.x + c + .5 - fx, S.pen.y + r + .5 - fy);
+    const d = fx === undefined ? r * 100 + c : Math.hypot(P.x + c + .5 - fx, P.y + r + .5 - fy);
     if (d < bd) { bd = d; best = { c, r }; }
   }
   return best;
@@ -1780,13 +1817,14 @@ function askName(first) {
 /* placement flows */
 function endPlace() { placing = null; pend = null; placeBar.style.display = 'none'; }
 function startHouse() { placing = { kind: 'house', dir: 'dl' }; pend = null; closeModal(); hideTip(); fitLand(); renderBar(); }
-function startPen() { if (S.pen) { toast('عندك حظيرة بالفعل'); return; } placing = { kind: 'pen', size: 3 }; pend = null; closeModal(); hideTip(); fitLand(); renderBar(); }
+function startPen() { const t = (ANIMALS.find(a => penOfType(a.id) < 0) || ANIMALS[0]).id; startPenFor(t); }
+function startPenFor(type, then) { placing = { kind: 'pen', size: 3, type, then: then || null }; pend = null; closeModal(); hideTip(); fitLand(); renderBar(); }
 function startFence() { placing = { kind: 'fence', a: null, b: null }; pend = null; closeModal(); hideTip(); fitLand(); renderBar(); }
 function renderBar() {
   const p = placing; if (!p || !p.kind) { placeBar.style.display = 'none'; return; }
   let h = '';
   if (p.kind === 'house') h = 'دوس على الأرض عشان تحدد مكان بيتك، واختار الباب يبص على فين<div class="dr">' + DIRS.map(d => '<button data-d="' + d + '" class="' + (p.dir === d ? 'on' : '') + '">' + DIRN[d] + '</button>').join('') + '</div>' + (pend ? '<button class="ok" id="pok">ابني البيت هنا (ببلاش)</button>' : '<small>الباب بيبص ناحية السهم</small>');
-  if (p.kind === 'pen') h = 'دوس على الأرض عشان تحدد مكان الحظيرة<div class="dr"><button id="pm">−</button><b style="align-self:center;font-size:20px">' + p.size + '×' + p.size + '</b><button id="pp">+</button></div><small>تقدر تكبّرها بعدين من السوق</small>' + (pend ? '<button class="ok" id="pok">ابنيها هنا (' + fmt(penCost(p.size)) + ' عملة)</button>' : '') + '<button id="pcx">إلغاء</button>';
+  if (p.kind === 'pen') h = 'دوس على الأرض عشان تحدد مكان حظيرة ' + anName(p.type) + '<div class="dr"><button id="pm">−</button><b style="align-self:center;font-size:20px">' + p.size + '×' + p.size + '</b><button id="pp">+</button></div><small>تقدر تكبّرها بعدين من السوق</small>' + (pend ? '<button class="ok" id="pok">ابنيها هنا (' + fmt(penCost(p.size)) + ' عملة)</button>' : '') + '<button id="pcx">إلغاء</button>';
   if (p.kind === 'fence') h = (!p.a ? 'دوس على أول ركن للسور' : !p.b ? 'دوس على الركن التاني' : 'السور جاهز') + '<small>السعر ' + (p.a && p.b ? fmt(fenceCost(p.a, p.b)) + ' عملة' : 'حسب الطول') + '</small>' + (p.a && p.b ? '<button class="ok" id="pok">ابني السور</button>' : '') + '<button id="pcx">إلغاء</button>';
   placeBar.innerHTML = h; placeBar.style.display = 'block'; $('#harvestall').classList.remove('show');
   placeBar.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { p.dir = b.dataset.d; renderBar(); });
@@ -1807,8 +1845,12 @@ function confirmPlace() {
     const r = pend && [pend.x, pend.y, pend.x + p.size, pend.y + p.size];
     if (!r || !rectFree(r)) { toast('المكان ده مش فاضي. جرب مكان تاني'); return; }
     const c = penCost(p.size); if (S.coins < c) { toast('العملات مش كفاية. محتاج ' + fmt(c)); return; }
-    S.coins -= c; S.pen = { x: pend.x, y: pend.y, w: p.size, h: p.size }; S.stats.bought++; addXp(20); layoutAnimals();
-    const [wx, wy] = iso(pend.x + p.size / 2, pend.y + p.size / 2); burst(wx, wy - 10, 16, ['#ffd23a', '#fff6a0']); toast('بنيت الحظيرة'); endPlace(); dirty = true; hud(); save(); return;
+    S.coins -= c; S.stats.bought++; S.pens = pens(); S.pens.push({ x: pend.x, y: pend.y, w: p.size, h: p.size, type: p.type || 'chicken' }); addXp(20); layoutAnimals();
+    const [wx, wy] = iso(pend.x + p.size / 2, pend.y + p.size / 2); burst(wx, wy - 10, 16, ['#ffd23a', '#fff6a0']);
+    const then = p.then; const tname = anName(S.pens[S.pens.length - 1].type);
+    toast('بنيت حظيرة ' + tname); endPlace(); dirty = true; hud(); save();
+    if (then) setTimeout(() => startPlace(then), 260);
+    return;
   }
   if (p.kind === 'fence') {
     if (!p.a || !p.b) return; const x0 = Math.min(p.a.x, p.b.x), x1 = Math.max(p.a.x, p.b.x), y0 = Math.min(p.a.y, p.b.y), y1 = Math.max(p.a.y, p.b.y);
@@ -1818,11 +1860,12 @@ function confirmPlace() {
     S.coins -= c; S.fences.push({ x0, y0, x1, y1 }); S.stats.bought++; addXp(15); toast('بنيت السور'); endPlace(); dirty = true; hud(); save();
   }
 }
-function enlargePen() {
-  if (!S.pen) return; const n = S.pen.w + 1, c = penCost(n) - penCost(S.pen.w);
-  const r = [S.pen.x, S.pen.y, S.pen.x + n, S.pen.y + n], others = usedRects().filter(u => !(u[0] === S.pen.x && u[1] === S.pen.y && u[2] === S.pen.x + S.pen.w));
+function enlargePen(pi) {
+  const P = pens()[pi]; if (!P) return;
+  const n = Math.max(P.w, P.h) + 1, c = penCost(n) - penCost(P.w);
+  const r = [P.x, P.y, P.x + n, P.y + n], others = usedRects(P);
   if (!landOk(r) || others.some(u => hit2(r, u))) { toast('مفيش مكان يكبّر في الاتجاه ده. وسّع الأرض أو شيل اللي جنبها'); return; }
-  confirmBox('تكبّر الحظيرة لـ ' + n + '×' + n + ' بـ ' + fmt(c) + ' عملة؟', 'كبّر', () => { if (S.coins < c) { toast('العملات مش كفاية'); return; } S.coins -= c; S.pen.w = S.pen.h = n; S.stats.bought++; addXp(10); layoutAnimals(); dirty = true; hud(); save(); toast('الحظيرة بقت ' + n + '×' + n); });
+  confirmBox('تكبّر حظيرة ' + anName(P.type) + ' لـ ' + n + '×' + n + ' بـ ' + fmt(c) + ' عملة؟', 'كبّر', () => { if (S.coins < c) { toast('العملات مش كفاية'); return; } S.coins -= c; P.w = P.h = n; S.stats.bought++; addXp(10); layoutAnimals(); dirty = true; hud(); save(); toast('الحظيرة بقت ' + n + '×' + n); openPen(pi); });
 }
 function expandLand() {
   const c = landCost();
@@ -1834,13 +1877,17 @@ function expandLand() {
 }
 function startPlace(d) {
   if (S.coins < d.cost) { toast('العملات مش كفاية'); return; }
-  if (d.prod && !S.pen) { toast('ابني الحظيرة الأول من تبويب الحيوانات'); return; }
-  if (d.prod && !freeCell()) { toast('الحظيرة مليانة. كبّرها الأول'); return; }
+  let pi = -1;
+  if (d.prod) {
+    pi = penOfType(d.id);
+    if (pi < 0) { startPenFor(d.id, d); return; }
+    if (!freeCell(undefined, undefined, pi)) { toast('حظيرة ' + d.name + ' مليانة. كبّرها الأول'); return; }
+  }
   placing = d; pend = null; closeModal(); hideTip();
-  const msg = d.recipes ? 'دوس على مكان فاضي في الأرض عشان تبني ' + d.name : d.prod ? 'دوس جوه الحظيرة عشان تحط ' + d.name : 'دوس على مكان فاضي عشان تحط ' + d.name;
+  const msg = d.recipes ? 'دوس على مكان فاضي في الأرض عشان تبني ' + d.name : d.prod ? 'دوس جوه حظيرة ' + d.name + ' عشان تحط ' + d.name : 'دوس على مكان فاضي عشان تحط ' + d.name;
   placeBar.innerHTML = msg + ' (' + fmt(d.cost) + ' عملة)<br><button id="pcx" style="margin-top:8px">إلغاء</button>';
   placeBar.style.display = 'block'; $('#pcx').onclick = endPlace; $('#harvestall').classList.remove('show');
-  if (d.prod) { const [wx, wy] = iso(S.pen.x + S.pen.w / 2, S.pen.y + S.pen.h / 2); cam.s = Math.max(.9, Math.min(1.5, W / (S.pen.w * 70))); cam.x = wx; cam.y = wy - 30; clampCam(); } else fitLand();
+  if (d.prod) { const P = S.pens[pi]; const [wx, wy] = iso(P.x + P.w / 2, P.y + P.h / 2); cam.s = Math.max(.9, Math.min(1.5, W / (P.w * 70))); cam.x = wx; cam.y = wy - 30; clampCam(); } else fitLand();
 }
 function placeAt(fx, fy) {
   const d = placing; if (!d) return;
@@ -1856,12 +1903,15 @@ function placeAt(fx, fy) {
     toast('بنيت ' + d.name); endPlace(); return;
   }
   if (d.prod) {
-    if (!S.pen || !inRect(fx, fy, S.pen)) { toast('الحيوان ده مكانه جوه الحظيرة'); return; }
-    const sl = freeCell(fx, fy); if (!sl) { toast('الحظيرة مليانة. كبّرها'); endPlace(); return; }
+    const pi = penAt(fx, fy);
+    if (pi < 0) { toast('حط ' + d.name + ' جوه حظيرة ' + d.name); return; }
+    const P = S.pens[pi];
+    if (P.type !== d.id) { toast('دي حظيرة ' + anName(P.type) + '. ' + d.name + ' ليها حظيرتها'); return; }
+    const sl = freeCell(fx, fy, pi); if (!sl) { toast('الحظيرة مليانة. كبّرها'); endPlace(); return; }
     if (S.coins < d.cost) { toast('العملات مش كفاية'); endPlace(); return; }
-    S.coins -= d.cost; S.stats.bought++; S.animals.push({ id: d.id, c: sl.c, r: sl.r, x: S.pen.x + sl.c + .5, y: S.pen.y + sl.r + .5, last: now() });
-    const [wx, wy] = iso(S.pen.x + sl.c + .5, S.pen.y + sl.r + .5); burst(wx, wy - 10, 14, ['#ffd23a', '#fff6a0', '#ff8ab0']); addXp(10, wx, wy - 50); dirty = true; hud(); save();
-    toast('اشتريت ' + d.name + ' وحطيتها في الحظيرة'); endPlace(); return;
+    S.coins -= d.cost; S.stats.bought++; S.animals.push({ id: d.id, p: pi, c: sl.c, r: sl.r, x: P.x + sl.c + .5, y: P.y + sl.r + .5, last: now() });
+    const [wx, wy] = iso(P.x + sl.c + .5, P.y + sl.r + .5); burst(wx, wy - 10, 14, ['#ffd23a', '#fff6a0', '#ff8ab0']); addXp(10, wx, wy - 50); dirty = true; hud(); save();
+    toast('اشتريت ' + d.name + ' وحطيتها في حظيرة ' + d.name); endPlace(); return;
   }
   // decor / trees: one tile
   const tx = Math.floor(fx), ty = Math.floor(fy);
@@ -1870,6 +1920,18 @@ function placeAt(fx, fy) {
   S.coins -= d.cost; S.stats.bought++; S.decor.push({ id: d.id, x: tx + .5, y: ty + .5, last: now() });
   const [wx, wy] = iso(tx + .5, ty + .5); burst(wx, wy - 10, 12, ['#ffd23a', '#fff6a0', '#7ccf3a']); addXp(d.xp || 5, wx, wy - 50); dirty = true; hud(); save();
   toast('حطيت ' + d.name); endPlace();
+}
+function openPen(pi) {
+  const P = pens()[pi]; if (!P) return;
+  const d = dlg('حظيرة ' + anName(P.type), '<div class="body list"></div>');
+  const body = d.querySelector('.body');
+  const row = (cvEl, html, btn) => { const it = document.createElement('div'); it.className = 'it'; cvEl.style.cssText = 'width:46px;height:44px;flex:0 0 46px'; it.appendChild(cvEl); const t = document.createElement('div'); t.innerHTML = html; it.appendChild(t); if (btn) it.appendChild(btn); body.appendChild(it); };
+  const mk = (txt, cls, fn) => { const x = document.createElement('button'); x.className = 'buy ' + (cls || ''); x.textContent = txt; x.onclick = fn; return x; };
+  const def = ANIMALS.find(a => a.id === P.type) || ANIMALS[0];
+  const list = S.animals.filter(a => (a.p | 0) === pi), ready = list.filter(animalReady).length, n = Math.max(P.w, P.h) + 1;
+  row(animalIcon(P.type, 46, 44), '<b>' + list.length + ' ' + anName(P.type) + '</b>الحظيرة ' + P.w + '×' + P.h + ' · بتتسع ' + (P.w * P.h), mk('زوّد', '', () => { closeModal(); buyItem('animal', def); }));
+  if (ready) row(productIcon(def.prod, 46, 44), '<b>' + ready + ' جاهز للجمع</b>' + PRODUCTS[def.prod].name, mk('اجمع', '', () => { list.forEach(a => animalCollect(S.animals.indexOf(a))); closeModal(); }));
+  row(iconFor({ icon: 'fence' }, 46, 44), '<b>كبّر الحظيرة</b>تبقى ' + n + '×' + n + ' · ' + fmt(penCost(n) - penCost(P.w)) + ' عملة', mk('كبّر', '', () => { closeModal(); enlargePen(pi); }));
 }
 function buyItem(type, d) { startPlace(d); }
 const dec = id => DECOR.find(x => x.id === id);
@@ -1905,7 +1967,7 @@ function drawPlaceOverlay() {
   if (p.kind === 'house' && pend) { const r = [pend.x, pend.y, pend.x + 2, pend.y + 2], ok = buildOk(pend.x, pend.y); diamond(r, ok ? '#a8ff6a' : '#ff6a5a', .45, '#fff'); if (ok) { const [x, y] = iso(pend.x + 1, pend.y + 1); ctx.save(); ctx.globalAlpha = .88; imgB('h_' + p.dir, x, y + 10, 120); ctx.restore(); } }
   else if (p.kind === 'pen' && pend) { const r = [pend.x, pend.y, pend.x + p.size, pend.y + p.size]; diamond(r, rectFree(r) ? '#e8c860' : '#ff6a5a', .5, '#fff'); }
   else if (p.kind === 'fence' && p.a) { const b = p.b || p.a, x0 = Math.min(p.a.x, b.x), x1 = Math.max(p.a.x, b.x), y0 = Math.min(p.a.y, b.y), y1 = Math.max(p.a.y, b.y); if (p.b) diamond([x0, y0, x1, y1], null, 1, '#fff'); const [px, py] = iso(p.a.x, p.a.y); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, 5, 0, 7); ctx.fill(); }
-  else if (p.prod && S.pen) diamond([S.pen.x, S.pen.y, S.pen.x + S.pen.w, S.pen.y + S.pen.h], '#fff6a0', pulse, '#fff');
+  else if (p.prod) { const pi = penOfType(p.id); if (pi >= 0) { const P = S.pens[pi]; diamond([P.x, P.y, P.x + P.w, P.y + P.h], '#fff6a0', pulse, '#fff'); } }
 }
 
 
@@ -1990,7 +2052,7 @@ function hitObj(sx, sy) {
   { const yb = window.yardAt && yardAt(fx, fy); if (yb) return { t: 'build', ref: yb, size: [2, 2], name: yb.id === 'house' ? 'البيت' : bDef(yb).name }; }
   let best = null, bd = .75; S.decor.forEach(o => { const q = Math.hypot(o.x - fx, o.y - fy); if (q < bd) { bd = q; best = o; } });
   if (best) return { t: 'decor', ref: best, size: [1, 1], name: dec(best.id).name };
-  if (S.pen && inRect(fx, fy, S.pen)) return { t: 'pen', ref: S.pen, size: [S.pen.w, S.pen.h], name: 'الحظيرة' };
+  { const pi = penAt(fx, fy); if (pi >= 0) { const P = S.pens[pi]; return { t: 'pen', ref: P, idx: pi, size: [P.w, P.h], name: 'حظيرة ' + anName(P.type) }; } }
   const pi = S.plots.findIndex((q, j) => { if (!q.open) return false; const c = plotXY(j); return c[0] === tx && c[1] === ty; });
   if (pi >= 0) return { t: 'plot', ref: S.plots[pi], idx: pi, size: [1, 1], name: 'قطعة الزراعة' };
   return null;
@@ -2007,11 +2069,12 @@ function animalAt(sx, sy) {
   return bk;
 }
 function moveAnimalTo(k, sx, sy) {
-  const a = S.animals[k], P = S.pen; if (!a || !P) return;
+  const a = S.animals[k]; if (!a) return;
+  const ai = a.p | 0, P = pens()[ai]; if (!P) return;
   const [wx, wy] = s2w(sx, sy), [fx, fy] = w2t(wx, wy);
   const c = Math.floor(fx - P.x), r = Math.floor(fy - P.y);
   if (c < 0 || r < 0 || c >= P.w || r >= P.h) return;
-  if (S.animals.some((b, i) => i !== k && b.c === c && b.r === r)) return;
+  if (S.animals.some((b, i) => i !== k && (b.p | 0) === ai && b.c === c && b.r === r)) return;
   if (a.c === c && a.r === r) return;
   a.c = c; a.r = r; a.x = P.x + c + .5; a.y = P.y + r + .5; dirty = true;
 }
@@ -2030,7 +2093,8 @@ cv.addEventListener('pointermove', () => { if (dragged) clearTimeout(lpT); });
 
 resize(); fitView(); hud(); layoutAnimals(); showProfile(); if (!S.player) setTimeout(() => askName(true), 300); else if (!S.house) setTimeout(startHouse, 300); requestAnimationFrame(frame);
 // test hook (used only for automated screenshots)
-window.__hf = { S: () => S, setPend: (x, y) => { pend = { x, y }; renderBar(); }, setDir: d => { placing.dir = d; renderBar(); }, setSize: n => { placing.size = n; renderBar(); }, confirmPlace, startHouse, startPen, startFence, expandLand, enlargePen, fitLand, startPlace, landCost, getPlacing: () => placing, plantAt, harvestAt, addXp, addCoins, openMarket, openBarn, cam, fitView, clampCam, save, openSeeds, placeAt, startPlace, YARD, openBuilding, startJob, collectJob, buyPlot, buyBuild: id => { const d = BUILDS.find(x => x.id === id); startPlace(d); }, buyItem: (t, id) => buyItem(t, [...ANIMALS, ...BUILDS, ...DECOR].find(x => x.id === id)), set: f => { f(S); hud(); save(); } };
+penMigrate();
+window.__hf = { S: () => S, setPend: (x, y) => { pend = { x, y }; renderBar(); }, setDir: d => { placing.dir = d; renderBar(); }, setSize: n => { placing.size = n; renderBar(); }, confirmPlace, startHouse, startPen, startFence, expandLand, enlargePen, fitLand, startPlace, landCost, getPlacing: () => placing, plantAt, harvestAt, addXp, addCoins, openMarket, openBarn, cam, fitView, clampCam, save, openSeeds, placeAt, startPlace, YARD, openBuilding, startJob, collectJob, buyPlot, buyBuild: id => { const d = BUILDS.find(x => x.id === id); startPlace(d); }, buyItem: (t, id) => buyItem(t, [...ANIMALS, ...BUILDS, ...DECOR].find(x => x.id === id)), set: f => { f(S); hud(); save(); }, startPenFor, openPen, penAt, pens: () => pens(), penOfType, anName, layoutAnimals, freeCell };
 if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
 
 ;(function(){var b=document.getElementById('boot');if(b){b.style.transition='opacity .25s';b.style.opacity='0';setTimeout(function(){b.remove()},300)}})();
@@ -2170,7 +2234,7 @@ function usedRects(skip) {
   const a = [];
   S.plots.forEach((p, i) => { if (p.open && p !== skip) { const c = plotXY(i); a.push([c[0], c[1], c[0] + 1, c[1] + 1]); } });
   S.builds.forEach(b => { if (b !== skip) { a.push([b.x, b.y, b.x + 2, b.y + 2]); const y = yardRect(b); if (y) a.push(y); } });
-  if (S.pen && S.pen !== skip) a.push([S.pen.x, S.pen.y, S.pen.x + S.pen.w, S.pen.y + S.pen.h]);
+  (S.pens || []).forEach(p => { if (p !== skip) a.push([p.x, p.y, p.x + p.w, p.y + p.h]); });
   S.decor.forEach(d => { if (d !== skip) a.push([Math.floor(d.x), Math.floor(d.y), Math.floor(d.x) + 1, Math.floor(d.y) + 1]); });
   return a;
 }
