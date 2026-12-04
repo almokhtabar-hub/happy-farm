@@ -1600,6 +1600,24 @@ function tap(sx, sy) {
 /* ---------- render ---------- */
 const GP = grassPattern();
 let gpat = null, last = performance.now(), tAcc = 0;
+
+/* ---------- light smoke / steam while a building works ---------- */
+function drawSmoke(x, yTop, w, h, rx, ry, steam) {
+  const cx = x - w / 2 + rx * w, cy = yTop + ry * h;
+  const n = 6;
+  for (let i = 0; i < n; i++) {
+    const p = ((tAcc * (steam ? .5 : .34) + i / n) % 1);
+    const r = w * ((steam ? .035 : .05) + (steam ? .1 : .15) * p);
+    const px = cx + Math.sin((p * 3.4 + i) * 2.1) * w * (steam ? .035 : .05) + p * w * .03;
+    const py = cy - p * h * (steam ? .26 : .34);
+    const a = (1 - p) * (steam ? .78 : .95) * Math.min(1, p * 9);
+    ctx.save(); ctx.globalAlpha = a;
+    const gr = ctx.createRadialGradient(px, py, r * .2, px, py, r);
+    gr.addColorStop(0, steam ? 'rgba(255,255,255,.95)' : 'rgba(245,242,238,.95)');
+    gr.addColorStop(1, steam ? 'rgba(240,248,255,0)' : 'rgba(200,196,190,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); ctx.restore();
+  }
+}
 function imgB(n, cx, by, w) { const i = IMGS[n]; if (!i || !i.naturalWidth) return; const h = w * i.naturalHeight / i.naturalWidth; ctx.drawImage(i, cx - w / 2, by - h, w, h); }
 function imgC(n, cx, cy, w, fy) { const i = IMGS[n]; if (!i || !i.naturalWidth) return; const h = w * i.naturalHeight / i.naturalWidth; ctx.drawImage(i, cx - w / 2, cy - fy * h, w, h); }
 const TN = ['tree_apple', 'tree_orange', 'tree_blossom'];
@@ -1639,6 +1657,11 @@ function frame(ts) {
   S.builds.forEach((b, bi) => { const [x, y] = iso(b.x + 1, b.y + 1); L.push([b.x + b.y + 2, () => {
     if (b.id === 'house') { imgB('h_' + (b.dir || 'dl'), x, y + 10, 120); return; }
     const d = bDef(b); imgB(d.img, x, y + d.ib, d.iw);
+    if (b.job && !bReady(b)) {
+      const im = IMGS[d.img]; const hh = im && im.naturalWidth ? d.iw * im.naturalHeight / im.naturalWidth : d.iw * 1.05;
+      if (b.id === 'bakery') drawSmoke(x, y + d.ib - hh, d.iw, hh, .223, .075, false);
+      else if (b.id === 'kitchen') drawSmoke(x, y + d.ib - hh, d.iw, hh, .73, .13, true);
+    }
     if (b.job) { const r = recOf(b), f = Math.min(1, (now() - b.job.t) / 1000 / r.time);
       if (f >= 1) { const bb = Math.sin(tAcc * 4 + bi) * 3; ctx.save(); ctx.translate(x, y - d.iw * .8 + bb); ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.strokeStyle = '#4aa0d8'; ctx.lineWidth = 2.5; ctx.stroke(); drawProduct(ctx, Object.keys(r.out)[0], 0, 1, .72); ctx.restore(); }
       else { ctx.fillStyle = 'rgba(40,20,5,.6)'; ctx.fillRect(x - 16, y + 12, 32, 5); ctx.fillStyle = '#ffd23a'; ctx.fillRect(x - 15, y + 13, 30 * f, 3); } }
