@@ -1084,7 +1084,7 @@ function load() {
 }
 S = load();
 let dirty = false;
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } dirty = false; }
+function save() { if (window.__visit) return; try { S.ts = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } dirty = false; }
 if (S.g1m) save();
 setInterval(() => { if (dirty) save(); }, 3000);
 addEventListener('pagehide', save);
@@ -1214,7 +1214,7 @@ for (let x = -9; x < 21; x++) for (let y = -12; y < 24; y++) {
 scenery.push({ k: 'hive', x: 0.9, y: 2.3 }, { k: 'hive', x: 7.3, y: 2.7 }, { k: 'hay', x: 1.2, y: 3.9 }, { k: 'rock', x: 6.2, y: 2.9 }, { k: 'rock', x: 1.4, y: 1.3 });
 scenery.length = 0;
 const bandTiles = [];
-const plotXY = i => [PX0 + (i % PC), PY0 + Math.floor(i / PC)];
+const plotXY = i => { const p = S.plots[i]; return p && p.x != null ? [p.x, p.y] : [PX0 + (i % PC), PY0 + Math.floor(i / PC)]; };
 
 /* ---------- floats & particles ---------- */
 const floats = [], parts = [];
@@ -1311,7 +1311,7 @@ function openMarket(tab, afterPlot) {
   if (marketTab === 3) DECOR.forEach(a => card(iconFor(a, 62, 58), a.name, [a.desc, a.fruit ? 'فاكهة بـ ' + a.sell + ' كل ' + mins(a.every) : 'خبرة ' + a.xp], a.lvl, a.cost, () => buyItem('decor', a)));
   if (marketTab === 4) {
     const k = S.plots.filter((p, j) => p.open && !initiallyOpen(j)).length, np = nextPlot();
-    if (np >= 0) card(iconFor({ icon: 'land' }, 62, 58), 'قطعة أرض جديدة', ['زوّد مساحة الزراعة', 'متبقي ' + S.plots.filter(p => !p.open).length + ' قطعة'], 1, plotUnlockCost(k), () => { S.coins >= plotUnlockCost(k) ? (S.coins -= plotUnlockCost(k), S.plots[np].open = true, S.stats.bought++, hud(), addXp(10), openMarket()) : toast('العملات مش كفاية'); });
+    if (np >= 0) card(iconFor({ icon: 'land' }, 62, 58), 'قطعة أرض جديدة', ['زوّد مساحة الزراعة', 'متبقي ' + S.plots.filter(p => !p.open).length + ' قطعة'], 1, plotUnlockCost(k), startPlot);
     else { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'فتحت كل الأراضي. مزرعتك كبيرة أهي!'; e.style.gridColumn = '1/3'; grid.appendChild(e); }
     card(iconFor({ icon: 'land' }, 62, 58), 'وسّع الأرض الخضرا', ['الأرض بتزيد قطعتين من كل ناحية', 'مفيش حد أقصى'], 1, landCost(), expandLand, 'وسّع');
     card(iconFor({ icon: 'fence' }, 62, 58), 'ابني سور', ['اختار ركنين وانا هبني السور', 'السعر حسب الطول'], 1, 100, startFence, 'ابني');
@@ -1562,7 +1562,7 @@ function tap(sx, sy) {
   const [wx, wy] = s2w(sx, sy), [fx, fy] = w2t(wx, wy), tx = Math.floor(fx), ty = Math.floor(fy);
   if (placing) { placeAt(fx, fy); return; }
   for (let bi = S.builds.length - 1; bi >= 0; bi--) { const b = S.builds[bi], dd = b.id === 'house' ? HOUSE : bDef(b), [cx, cy] = iso(b.x + 1, b.y + 1);
-    if (Math.abs(wx - cx) < dd.iw * .42 && wy > cy - dd.iw * .95 && wy < cy + 10) { if (b.id === 'house') { b.dir = DIRS[(DIRS.indexOf(b.dir || 'dl') + 1) % 4]; dirty = true; toast('لفّيت باب البيت'); } else if (b.job && bReady(b)) { collectJob(bi); } else openBuilding(bi); return; } }
+    if (Math.abs(wx - cx) < dd.iw * .42 && wy > cy - dd.iw * .95 && wy < cy + 10) { if (b.id === 'house') { openFarmPanel(); } else if (b.job && bReady(b)) { collectJob(bi); } else openBuilding(bi); return; } }
   let bk = -1, bd = 1; S.animals.forEach((a, k) => { const dd = Math.hypot(a.x - fx, a.y - fy + .2); if (dd < bd) { bd = dd; bk = k; } });
   if (bk >= 0 && bd < .8) {
     const a = S.animals[bk], d = ANIMALS.find(x => x.id === a.id);
@@ -1573,10 +1573,10 @@ function tap(sx, sy) {
   if (tapDecor(fx, fy)) return;
   
   // plots
-  if (tx >= PX0 && tx < PX0 + PC && ty >= PY0 && ty < PY0 + PC) {
-    const i = (ty - PY0) * PC + (tx - PX0), p = S.plots[i];
+  const pi = S.plots.findIndex((q, j) => { if (!q.open) return false; const c = plotXY(j); return c[0] === tx && c[1] === ty; });
+  if (pi >= 0) {
+    const i = pi, p = S.plots[i];
     const [px, py] = iso(tx + .5, ty + .5);
-    if (!p.open) { if (i === nextPlot()) buyPlot(i); else toast('لازم تشتري القطعة اللي جنبها الأول'); return; }
     if (!p.crop) {
       if (tool === 'cursor') { if (S.hand) plantAt(i, S.hand); else openSeeds(i); }
       return;
@@ -1616,7 +1616,7 @@ function frame(ts) {
     ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.lineTo(...C); ctx.lineTo(...D); ctx.closePath(); ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,230,.16)'; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,230,.5)'; ctx.stroke(); ctx.restore(); }
   // soil + locked
   const soil = soilTile(), lock = lockedTile(), lockPlain = lockedPlain();
-  for (let i = 0; i < S.plots.length; i++) { const [tx, ty] = plotXY(i), [px, py] = iso(tx + .5, ty + .5); if (S.plots[i].open) { if (!S.plots[i].crop) { const im = IMGS.soil; if (im.naturalWidth) { const w = 50, h = w * im.naturalHeight / im.naturalWidth * .66; ctx.drawImage(im, px - w / 2, py - h * .55, w, h); } } } else if (i === nextPlot()) drawSprite(lock, px, py); }
+  for (let i = 0; i < S.plots.length; i++) { const [tx, ty] = plotXY(i), [px, py] = iso(tx + .5, ty + .5); if (S.plots[i].open) { if (!S.plots[i].crop) { const im = IMGS.soil; if (im.naturalWidth) { const w = 50, h = w * im.naturalHeight / im.naturalWidth * .66; ctx.drawImage(im, px - w / 2, py - h * .55, w, h); } } } }
   // depth list
   const L = [];
   scenery.forEach(o => { const [x, y] = iso(o.x, o.y); if (x < tlx - 60 || x > brx + 60 || y < tly - 20 || y > bry + 120) return; L.push([o.x + o.y, () => o.k === 'tree' ? imgB(TN[o.v % 3], x, y + 3, 54 + (o.v % 2) * 8) : o.k === 'hive' ? imgB('hive', x, y + 4, 30) : o.k === 'hay' ? imgB('hay', x, y + 4, 34) : drawSprite(o.k === 'bush' ? bush(o.v) : o.k === 'rock' ? rock() : tuft(o.v), x, y)]); });
@@ -1674,14 +1674,15 @@ setInterval(() => {
 const DIRS = ['dl', 'dr', 'ul', 'ur'], DIRN = { dl: '↙', dr: '↘', ul: '↖', ur: '↗' };
 const inRect = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 const landOk = r => { const L = S.land; return r[0] >= L[0] && r[1] >= L[1] && r[2] <= L[2] && r[3] <= L[3]; };
-function usedRects() {
-  const a = [[PX0, PY0, PX0 + PC, PY0 + PC]];
-  S.builds.forEach(b => a.push([b.x, b.y, b.x + 2, b.y + 2]));
-  if (S.pen) a.push([S.pen.x, S.pen.y, S.pen.x + S.pen.w, S.pen.y + S.pen.h]);
-  S.decor.forEach(d => a.push([Math.floor(d.x), Math.floor(d.y), Math.floor(d.x) + 1, Math.floor(d.y) + 1]));
+function usedRects(skip) {
+  const a = [];
+  S.plots.forEach((p, i) => { if (p.open && p !== skip) { const c = plotXY(i); a.push([c[0], c[1], c[0] + 1, c[1] + 1]); } });
+  S.builds.forEach(b => { if (b !== skip) a.push([b.x, b.y, b.x + 2, b.y + 2]); });
+  if (S.pen && S.pen !== skip) a.push([S.pen.x, S.pen.y, S.pen.x + S.pen.w, S.pen.y + S.pen.h]);
+  S.decor.forEach(d => { if (d !== skip) a.push([Math.floor(d.x), Math.floor(d.y), Math.floor(d.x) + 1, Math.floor(d.y) + 1]); });
   return a;
 }
-const rectFree = r => landOk(r) && !usedRects().some(u => hit2(r, u));
+const rectFree = (r, skip) => landOk(r) && !usedRects(skip).some(u => hit2(r, u));
 function buildOk(x, y) { return rectFree([x, y, x + 2, y + 2]); }
 let pend = null, forceModal = false;
 const penCost = n => 80 + n * n * 20;
@@ -1878,12 +1879,410 @@ function drawPlaceOverlay() {
   else if (p.prod && S.pen) diamond([S.pen.x, S.pen.y, S.pen.x + S.pen.w, S.pen.y + S.pen.h], '#fff6a0', pulse, '#fff');
 }
 
+
+/* ===== round 3: plot placement + long-press edit ===== */
+function startPlot() {
+  const np = nextPlot(); if (np < 0) { toast('فتحت كل الأراضي'); return; }
+  const k = S.plots.filter((p, j) => p.open && !initiallyOpen(j)).length, c = plotUnlockCost(k);
+  if (S.coins < c) { toast('العملات مش كفاية. محتاج ' + fmt(c)); return; }
+  placing = { kind: 'plot', cost: c, idx: np }; pend = null; closeModal(); hideTip(); fitLand(); renderBar();
+}
+const _rb3 = renderBar;
+renderBar = function () {
+  const p = placing;
+  if (p && p.kind === 'plot') {
+    placeBar.innerHTML = 'دوس على مكان فاضي في الأرض عشان تحط قطعة الزراعة<small>السعر ' + fmt(p.cost) + ' عملة. المكان الأخضر معناه فاضي</small>' + (pend ? '<button class="ok" id="pok">اشتري وحط هنا (' + fmt(p.cost) + ')</button>' : '') + '<button id="pcx">إلغاء</button>';
+    placeBar.style.display = 'block'; $('#harvestall').classList.remove('show');
+    placeBar.querySelector('#pcx').onclick = endPlace; if (pend) placeBar.querySelector('#pok').onclick = confirmPlace; return;
+  }
+  if (p && p.kind === 'edit') {
+    const house = p.t === 'build' && p.ref.id === 'house';
+    placeBar.innerHTML = 'نقل: ' + p.name + '<small>دوس على المكان الجديد' + (house ? '، واختار الباب يبص على فين' : '') + '</small>' +
+      (house ? '<div class="dr">' + DIRS.map(d => '<button data-d="' + d + '" class="' + (p.dir === d ? 'on' : '') + '">' + DIRN[d] + '</button>').join('') + '</div>' : '<small>' + p.name + ' ليه منظر واحد بس، مفيش تدوير</small>') +
+      '<button class="ok" id="pok">تمام، حطه هنا</button><button id="pcx">إلغاء</button>';
+    placeBar.style.display = 'block'; $('#harvestall').classList.remove('show');
+    placeBar.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { p.dir = b.dataset.d; renderBar(); });
+    placeBar.querySelector('#pcx').onclick = endPlace; placeBar.querySelector('#pok').onclick = confirmPlace; return;
+  }
+  _rb3();
+};
+const _pa3 = placeAt;
+placeAt = function (fx, fy) {
+  const d = placing;
+  if (d && d.kind === 'plot') { const x = Math.floor(fx), y = Math.floor(fy); pend = { x, y }; if (!rectFree([x, y, x + 1, y + 1])) toast('المكان ده مش فاضي. اختار مكان على العشب'); renderBar(); return; }
+  if (d && d.kind === 'edit') {
+    const [w, h] = d.size, x = w === 1 ? Math.floor(fx) : Math.round(fx - w / 2), y = h === 1 ? Math.floor(fy) : Math.round(fy - h / 2); pend = { x, y };
+    if (!rectFree([x, y, x + w, y + h], d.ref)) toast('المكان ده مش فاضي. اختار مكان تاني'); renderBar(); return;
+  }
+  _pa3(fx, fy);
+};
+const _cp3 = confirmPlace;
+confirmPlace = function () {
+  const p = placing; if (!p) return;
+  if (p.kind === 'plot') {
+    if (!pend || !rectFree([pend.x, pend.y, pend.x + 1, pend.y + 1])) { toast('المكان ده مش فاضي. جرب مكان تاني'); return; }
+    if (S.coins < p.cost) { toast('العملات مش كفاية. محتاج ' + fmt(p.cost)); return; }
+    const q = S.plots[p.idx]; S.coins -= p.cost; q.open = true; q.x = pend.x; q.y = pend.y; q.crop = null; q.t = 0; q.wet = 0; S.stats.bought++; addXp(10);
+    const [wx, wy] = iso(pend.x + .5, pend.y + .5); burst(wx, wy, 12, ['#ffd23a', '#7ccf3a']); toast('حطيت قطعة زراعة جديدة'); endPlace(); dirty = true; hud(); save(); return;
+  }
+  if (p.kind === 'edit') {
+    const [w, h] = p.size;
+    if (!pend || !rectFree([pend.x, pend.y, pend.x + w, pend.y + h], p.ref)) { toast('المكان ده مش فاضي. جرب مكان تاني'); return; }
+    const r = p.ref;
+    if (p.t === 'decor') { r.x = pend.x + .5; r.y = pend.y + .5; } else { r.x = pend.x; r.y = pend.y; }
+    if (p.t === 'build' && r.id === 'house') r.dir = p.dir;
+    if (p.t === 'pen') layoutAnimals();
+    const [wx, wy] = iso(pend.x + w / 2, pend.y + h / 2); burst(wx, wy - 10, 10, ['#ffd23a', '#fff6a0']); toast('نقلت ' + p.name); endPlace(); dirty = true; save(); return;
+  }
+  _cp3();
+};
+const _dpo3 = drawPlaceOverlay;
+drawPlaceOverlay = function () {
+  const p = placing;
+  if (p && p.kind === 'plot' && pend) { const ok = rectFree([pend.x, pend.y, pend.x + 1, pend.y + 1]); diamond([pend.x, pend.y, pend.x + 1, pend.y + 1], ok ? '#a8ff6a' : '#ff6a5a', .55, '#fff'); if (ok && IMGS.soil.naturalWidth) { const [x, y] = iso(pend.x + .5, pend.y + .5), w = 50, h = w * IMGS.soil.naturalHeight / IMGS.soil.naturalWidth * .66; ctx.save(); ctx.globalAlpha = .8; ctx.drawImage(IMGS.soil, x - w / 2, y - h * .55, w, h); ctx.restore(); } return; }
+  if (p && p.kind === 'edit') {
+    const [w, h] = p.size, r = p.ref, o = p.t === 'decor' ? [Math.floor(r.x), Math.floor(r.y)] : p.t === 'plot' ? plotXY(p.idx) : [r.x, r.y];
+    diamond([o[0], o[1], o[0] + w, o[1] + h], null, .9, '#fff');
+    if (pend) { const ok = rectFree([pend.x, pend.y, pend.x + w, pend.y + h], r); diamond([pend.x, pend.y, pend.x + w, pend.y + h], ok ? '#a8ff6a' : '#ff6a5a', .45, '#fff');
+      if (ok) { ctx.save(); ctx.globalAlpha = .88;
+        if (p.t === 'build') { const [x, y] = iso(pend.x + 1, pend.y + 1); if (r.id === 'house') imgB('h_' + p.dir, x, y + 10, 120); else { const d = bDef(r); imgB(d.img, x, y + d.ib, d.iw); } }
+        else if (p.t === 'decor') { const [x, y] = iso(pend.x + .5, pend.y + .5); drawDecor({ id: r.id, x: pend.x + .5, y: pend.y + .5, last: now() }, x, y); }
+        else if (p.t === 'plot' && IMGS.soil.naturalWidth) { const [x, y] = iso(pend.x + .5, pend.y + .5), ww = 50, hh = ww * IMGS.soil.naturalHeight / IMGS.soil.naturalWidth * .66; ctx.drawImage(IMGS.soil, x - ww / 2, y - hh * .55, ww, hh); }
+        ctx.restore(); } }
+    return;
+  }
+  _dpo3();
+};
+function hitObj(sx, sy) {
+  const [wx, wy] = s2w(sx, sy), [fx, fy] = w2t(wx, wy), tx = Math.floor(fx), ty = Math.floor(fy);
+  for (let bi = S.builds.length - 1; bi >= 0; bi--) { const b = S.builds[bi], dd = b.id === 'house' ? HOUSE : bDef(b), [cx, cy] = iso(b.x + 1, b.y + 1);
+    if (Math.abs(wx - cx) < dd.iw * .42 && wy > cy - dd.iw * .95 && wy < cy + 10) return { t: 'build', ref: b, size: [2, 2], name: b.id === 'house' ? 'البيت' : bDef(b).name }; }
+  let best = null, bd = .75; S.decor.forEach(o => { const q = Math.hypot(o.x - fx, o.y - fy); if (q < bd) { bd = q; best = o; } });
+  if (best) return { t: 'decor', ref: best, size: [1, 1], name: dec(best.id).name };
+  if (S.pen && inRect(fx, fy, S.pen)) return { t: 'pen', ref: S.pen, size: [S.pen.w, S.pen.h], name: 'الحظيرة' };
+  const pi = S.plots.findIndex((q, j) => { if (!q.open) return false; const c = plotXY(j); return c[0] === tx && c[1] === ty; });
+  if (pi >= 0) return { t: 'plot', ref: S.plots[pi], idx: pi, size: [1, 1], name: 'قطعة الزراعة' };
+  return null;
+}
+function startEdit(h) {
+  hideTip(); const r = h.ref, cur = h.t === 'decor' ? { x: Math.floor(r.x), y: Math.floor(r.y) } : h.t === 'plot' ? { x: plotXY(h.idx)[0], y: plotXY(h.idx)[1] } : { x: r.x, y: r.y };
+  placing = { kind: 'edit', t: h.t, ref: r, idx: h.idx, size: h.size, name: h.name, dir: r.dir || 'dl' }; pend = cur; renderBar();
+}
+let lpT = null;
+cv.addEventListener('pointerdown', e => {
+  clearTimeout(lpT); if (ptrs.size !== 1 || placing || modalOpen() || window.__visit) return;
+  const rc = cv.getBoundingClientRect(), sx = e.clientX - rc.left, sy = e.clientY - rc.top;
+  lpT = setTimeout(() => { if (ptrs.size !== 1 || dragged || placing || modalOpen() || window.__visit) return; const h = hitObj(sx, sy); if (h) { dragged = true; try { navigator.vibrate && navigator.vibrate(25); } catch (_) { } startEdit(h); } }, 1800);
+});
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => clearTimeout(lpT)));
+cv.addEventListener('pointermove', () => { if (dragged) clearTimeout(lpT); });
+
 resize(); fitView(); hud(); layoutAnimals(); showProfile(); if (!S.player) setTimeout(() => askName(true), 300); else if (!S.house) setTimeout(startHouse, 300); requestAnimationFrame(frame);
 // test hook (used only for automated screenshots)
 window.__hf = { S: () => S, setPend: (x, y) => { pend = { x, y }; renderBar(); }, setDir: d => { placing.dir = d; renderBar(); }, setSize: n => { placing.size = n; renderBar(); }, confirmPlace, startHouse, startPen, startFence, expandLand, enlargePen, fitLand, startPlace, landCost, getPlacing: () => placing, plantAt, harvestAt, addXp, addCoins, openMarket, openBarn, cam, fitView, clampCam, save, openSeeds, placeAt, startPlace, YARD, openBuilding, startJob, collectJob, buyPlot, buyBuild: id => { const d = BUILDS.find(x => x.id === id); startPlace(d); }, buyItem: (t, id) => buyItem(t, [...ANIMALS, ...BUILDS, ...DECOR].find(x => x.id === id)), set: f => { f(S); hud(); save(); } };
 if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
 
 ;(function(){var b=document.getElementById('boot');if(b){b.style.transition='opacity .25s';b.style.opacity='0';setTimeout(function(){b.remove()},300)}})();
+
+/* ===== extras: settings, language, music, farm panel ===== */
+(function () {
+  const SK = 'hf_set';
+  const ST = (() => { try { return Object.assign({ lang: 'ar', music: .5, fx: .7, mute: false }, JSON.parse(localStorage.getItem(SK))); } catch (e) { return { lang: 'ar', music: .5, fx: .7, mute: false }; } })();
+  const saveSt = () => { try { localStorage.setItem(SK, JSON.stringify(ST)); } catch (e) { } };
+  window.HFSET = ST;
+
+  /* ---------- audio (all synthesised in the browser: original, CC0) ---------- */
+  const Au = { ctx: null, m: null, f: null, step: 0, next: 0, on: false };
+  const SC = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25];
+  const CH = [[130.81, 164.81, 196], [110, 130.81, 164.81], [87.31, 110, 130.81], [98, 123.47, 146.83]];
+  const MEL = [4, -1, 5, -1, 4, -1, 3, -1, 2, -1, 3, -1, 4, -1, -1, -1, 5, -1, 4, -1, 3, -1, 2, -1, 3, -1, 1, -1, 2, -1, -1, -1, 4, -1, 5, -1, 7, -1, 5, -1, 4, -1, 3, -1, 4, -1, -1, -1, 5, -1, 4, -1, 3, -1, 1, -1, 2, -1, 1, -1, 0, -1, -1, -1];
+  const SD = 60 / 92 / 2;
+  function vols() { if (!Au.ctx) return; const t = Au.ctx.currentTime; Au.m.gain.setTargetAtTime(ST.mute ? 0 : ST.music * .5, t, .05); Au.f.gain.setTargetAtTime(ST.mute ? 0 : ST.fx, t, .05); }
+  function note(freq, t, dur, type, g, dest, att) { const c = Au.ctx, o = c.createOscillator(), e = c.createGain(); o.type = type; o.frequency.value = freq; e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(g, t + (att || .01)); e.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(e); e.connect(dest); o.start(t); o.stop(t + dur + .05); }
+  function sched() {
+    if (!Au.ctx || Au.ctx.state !== 'running') return; const c = Au.ctx; if (Au.next < c.currentTime) Au.next = c.currentTime + .05;
+    while (Au.next < c.currentTime + .6) {
+      const s = Au.step % 64, bar = Math.floor(s / 8) % 4, t = Au.next;
+      if (s % 8 === 0) { CH[bar].forEach(f => note(f * 2, t, SD * 8.5, 'sine', .07, Au.m, .5)); note(CH[bar][0], t, SD * 3, 'triangle', .2, Au.m); }
+      if (s % 8 === 4) note(CH[bar][0] * 1.5, t, SD * 2, 'triangle', .1, Au.m);
+      const m = MEL[s]; if (m >= 0) note(SC[m], t, SD * 3.2, 'triangle', .16, Au.m);
+      Au.step++; Au.next += SD;
+    }
+  }
+  function auInit() {
+    if (Au.ctx) { if (Au.ctx.state === 'suspended') Au.ctx.resume(); return; }
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    try { Au.ctx = new C(); Au.m = Au.ctx.createGain(); Au.f = Au.ctx.createGain(); Au.m.connect(Au.ctx.destination); Au.f.connect(Au.ctx.destination); vols(); Au.ctx.resume(); setInterval(sched, 150); } catch (e) { Au.ctx = null; }
+  }
+  ['pointerdown', 'touchend', 'keydown'].forEach(t => addEventListener(t, auInit, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!Au.ctx) return; if (document.hidden) Au.ctx.suspend(); else Au.ctx.resume(); });
+  function sfx(k) {
+    if (!Au.ctx || Au.ctx.state !== 'running' || ST.mute || ST.fx <= 0) return; const t = Au.ctx.currentTime, d = Au.f;
+    if (k === 'coin') { note(988, t, .12, 'sine', .25, d); note(1319, t + .07, .2, 'sine', .25, d); }
+    else if (k === 'chime') { [523, 659, 784].forEach((f, i) => note(f, t + i * .06, .25, 'triangle', .2, d)); }
+    else note(560, t, .08, 'sine', .15, d);
+  }
+  window.sfx = sfx;
+  const _ac = addCoins; addCoins = function (n) { _ac(n); if (n > 0) sfx('coin'); };
+  const _bu = burst; burst = function (a, b, c, d) { _bu(a, b, c, d); sfx('chime'); };
+  const _ts = toast; toast = function (m) { _ts(m); sfx('pop'); };
+
+  /* ---------- language (Arabic / English) ---------- */
+  const EN = [
+    ['المزاريظة', 'Mazareeza'], ['اجمع مزيد من الذهب', 'Get more gold'], ['احصد الكل', 'Harvest all'], ['اجمع المنتجات', 'Collect products'], ['مزرعتي', 'My farm'], ['جاري التحميل...', 'Loading...'],
+    ['البذور', 'Seeds'], ['الحيوانات', 'Animals'], ['المباني', 'Buildings'], ['أشجار وزينة', 'Trees & decor'], ['الأراضي', 'Land'], ['السوق', 'Market'], ['المخزن', 'Barn'], ['الإنجازات', 'Goals'], ['هدية', 'Gift'],
+    ['المحاصيل', 'Crops'], ['المنتجات', 'Products'], ['الكل', 'All'], ['بيع كل حاجة', 'Sell everything'], ['استلم الهدية', 'Claim gift'], ['استلم', 'Claim'], ['استنى', 'Wait'],
+    ['إغلاق', 'Close'], ['تأكيد', 'Confirm'], ['لأ', 'No'], ['تمام، حطه هنا', 'OK, place it here'], ['تمام', 'OK'], ['إلغاء', 'Cancel'], ['كمّل', 'Continue'], ['يلا نبدأ', "Let's start"], ['ابدأ', 'Start'],
+    ['شراء', 'Buy'], ['اشتري وحط هنا', 'Buy and place here'], ['اشتري', 'Buy'], ['ابنيها هنا', 'Build it here'], ['ابني البيت هنا (ببلاش)', 'Build the house here (free)'], ['ابني السور', 'Build the fence'], ['ابني سور', 'Build a fence'], ['ابني', 'Build'], ['كبّر الحظيرة', 'Enlarge the pen'], ['كبّر', 'Enlarge'], ['وسّع الأرض الخضرا', 'Expand the green land'], ['وسّع', 'Expand'], ['شيل', 'Remove'], ['بيع', 'Sell'],
+    ['أهلاً بيك في المزاريظة', 'Welcome to Mazareeza'], ['اكتب اسمك وبعدين اختار صورتك', 'Type your name, then pick your picture'], ['اكتب اسمك عشان يبقى ليك بروفايل في المزرعة', 'Type your name for your farm profile'], ['اسمك', 'Your name'], ['صورتك', 'Your picture'], ['اختار صورتك', 'Pick your picture'], ['اختار صورة من دول أو ارفع صورة من موبايلك', 'Pick a picture or upload one from your phone'], ['ارفع صورة من الموبايل', 'Upload a photo from your phone'],
+    ['اكتب اسمك الأول', 'Type your name first'], ['اختار صورة الأول', 'Pick a picture first'], ['أهلاً يا ', 'Welcome, '], ['البيت بقى بتاعك يا ', 'The house is yours, '], ['مزارع', 'Farmer'],
+    ['دوس على الأرض عشان تحدد مكان بيتك، واختار الباب يبص على فين', 'Tap the land to choose your house spot, and pick where the door faces'], ['الباب بيبص ناحية السهم', 'The door faces the arrow'], ['دوس على الأرض عشان تحدد مكان الحظيرة', 'Tap the land to choose the pen spot'], ['تقدر تكبّرها بعدين من السوق', 'You can enlarge it later from the market'],
+    ['دوس على أول ركن للسور', 'Tap the first fence corner'], ['دوس على الركن التاني', 'Tap the second corner'], ['السور جاهز', 'Fence ready'], ['السعر حسب الطول', 'Price depends on length'],
+    ['دوس على مكان فاضي في الأرض عشان تحط قطعة الزراعة', 'Tap a free spot on the land to place the plot'], ['المكان الأخضر معناه فاضي', 'Green means free'], ['دوس على مكان فاضي في الأرض عشان تبني ', 'Tap a free spot to build '], ['دوس على مكان فاضي عشان تحط ', 'Tap a free spot to place '], ['دوس جوه الحظيرة عشان تحط ', 'Tap inside the pen to place '],
+    ['دوس على المكان الجديد', 'Tap the new spot'], ['، واختار الباب يبص على فين', ', and pick where the door faces'], ['ليه منظر واحد بس، مفيش تدوير', 'has only one view, so no rotation'], ['نقل: ', 'Move: '], ['نقلت ', 'Moved '],
+    ['المكان ده مش فاضي. اختار مكان على العشب', "That spot isn't free. Pick a spot on the grass"], ['المكان ده مش فاضي. اختار مكان تاني', "That spot isn't free. Pick another"], ['المكان ده مش فاضي. جرب مكان تاني', "That spot isn't free. Try another"], ['المكان ده مش فاضي', "That spot isn't free"],
+    ['العملات مش كفاية. محتاج ', 'Not enough coins. You need '], ['العملات مش كفاية', 'Not enough coins'], ['حطيت قطعة زراعة جديدة', 'Placed a new plot'], ['حطيت ', 'Placed '], ['بنيت الحظيرة', 'Built the pen'], ['بنيت السور', 'Built the fence'], ['بنيت ', 'Built '], ['اشتريت ', 'Bought '], ['وحطيتها في الحظيرة', ' and put it in the pen'],
+    ['قطعة أرض جديدة', 'New plot of land'], ['زوّد مساحة الزراعة', 'More farming space'], ['متبقي ', 'Left: '], [' قطعة', ' plots'], ['فتحت كل الأراضي. مزرعتك كبيرة أهي!', 'All land unlocked. What a big farm!'], ['فتحت كل الأراضي', 'All land unlocked'], ['الأرض بتزيد قطعتين من كل ناحية', 'Land grows 2 tiles on every side'], ['مفيش حد أقصى', 'No maximum'], ['اختار ركنين وانا هبني السور', 'Pick two corners and I build the fence'],
+    ['حظيرة', 'Pen'], ['البيت', 'House'], ['الحظيرة', 'Pen'], ['قطعة الزراعة', 'Plot'], ['ابنيها في المكان اللي تحبه', 'Build it where you like'], ['وتقدر تكبّرها بعدين', 'You can enlarge it later'], ['دلوقتي ', 'Now '], ['بتتسع ', 'Holds '], [' حيوان', ' animals'],
+    ['باذنجان', 'Eggplant'], ['برسيم', 'Clover'], ['بصل', 'Onion'], ['بطاطس', 'Potato'], ['بطيخ', 'Watermelon'], ['بيض', 'Eggs'], ['جزر', 'Carrot'], ['حمص', 'Chickpeas'], ['خزامى', 'Lavender'], ['خس', 'Lettuce'], ['خيار', 'Cucumber'], ['درة', 'Corn'], ['دقيق', 'Flour'], ['سلطة', 'Salad'], ['صوف', 'Wool'], ['طماطم', 'Tomato'], ['عدس', 'Lentils'], ['عسل', 'Honey'], ['عيش', 'Bread'], ['فراولة', 'Strawberry'], ['فطيرة باللبن', 'Milk pie'], ['فلفل', 'Pepper'], ['فول', 'Fava beans'], ['قرع', 'Pumpkin'], ['قمح', 'Wheat'], ['لبن معزة', 'Goat milk'], ['لبن', 'Milk'], ['لوبيا', 'Cowpeas'], ['وبر أرنب', 'Rabbit fur'], ['برتقان', 'Orange'], ['تفاح', 'Apple'],
+    ['أرنب', 'Rabbit'], ['بقرة', 'Cow'], ['خروف', 'Sheep'], ['دجاجة', 'Chicken'], ['معزة', 'Goat'], ['طاحونة', 'Windmill'], ['مخبز', 'Bakery'], ['مطعم', 'Restaurant'], ['بالة قش', 'Hay bale'], ['بالون هوا', 'Hot air balloon'], ['حديقة ورد', 'Flower bed'], ['خلية نحل', 'Beehive'], ['شجرة برتقان', 'Orange tree'], ['شجرة تفاح', 'Apple tree'], ['شجرة زينة وردي', 'Pink blossom tree'], ['شجرة زينة', 'Decor tree'], ['نافورة', 'Fountain'],
+    ['باقي ', 'Left '], ['بعد ', 'in '], [' د و ', ' m '], [' د', ' m'], [' ث', ' s'], [' عملة', ' coins'], [' خبرة', ' XP'], ['المستوى ', 'Level '], ['خبرة ', 'XP '], ['محتاج ليفل ', 'Needs level '], ['مبروك! وصلت ليفل ', 'Congrats! Level '], ['فتحت حاجات جديدة في السوق:', 'New items in the market:'],
+    ['المخزن فاضي', 'The barn is empty'], ['مفيش محاصيل لسه.', 'No crops yet.'], ['ازرع واحصد وهتلاقيها هنا.', 'Plant and harvest and they show up here.'], ['مفيش منتجات لسه.', 'No products yet.'], ['اشتري حيوانات من السوق.', 'Buy animals from the market.'], ['اختار البذور', 'Choose seeds'],
+    ['ازرع 10 نباتات', 'Plant 10 crops'], ['احصد 25 محصول', 'Harvest 25 crops'], ['بيع بـ 500 عملة', 'Earn 500 coins'], ['اشتري 3 حاجات من السوق', 'Buy 3 items from the market'], ['وصّل ليفل 5', 'Reach level 5'], ['ازرع 100 نبتة', 'Plant 100 crops'],
+    ['وضع الري: دوس على النباتات اللي بتكبر', 'Watering mode: tap growing plants'], ['وضع الشيل: دوس على نبات عشان تشيله', 'Remove mode: tap a plant to remove it'], ['اتسقى', 'Watered'], ['النبات ده اتسقى قبل كده', 'Already watered'],
+    ['عندك هدية جاهزة!', 'Your gift is ready!'], ['هديتك الجاية بعد', 'Next gift in'], ['جاهز! خده', 'Ready! Collect it'], ['جاهز بعد ', 'Ready in '],
+    ['ساعدت ', 'You helped '], [' في مزرعته، واخدت 10 عملة و5 خبرة', ' on their farm and got 10 coins and 5 XP'], ['بتزور مزرعة ', 'Visiting the farm of '], ['(مشاهدة بس)', '(view only)'], ['ارجع لمزرعتك', 'Back to my farm'], ['ضيف جار', 'Add'], [' طلب', ' req'], ['زيارة', 'Visit'],
+    ['الجيران', 'Neighbours'], ['كودك (ابعته لصاحبك)', 'Your code (send it to a friend)'], ['ابعت لينك الإضافة', 'Share add link'], ['عندك كود صاحبك؟', "Have a friend's code?"], ['ضيف', 'Add'], ['طلبات جيران', 'Neighbour requests'], ['في انتظار الرد', 'Waiting for reply'], ['جيرانك', 'Your neighbours'], ['اقبل', 'Accept'], ['زور', 'Visit'],
+    ['بعتّله طلب. أول ما يقبل هتبقوا جيران', "Request sent. You'll be neighbours once they accept"], ['بقيتوا جيران', 'You are neighbours now'], ['الكود ده مش موجود', 'That code does not exist'], ['ده كودك انت', 'That is your own code'], ['اكتب كود الصاحب', "Type your friend's code"], ['اتنسخ اللينك', 'Link copied'],
+    ['الإعدادات', 'Settings'], ['اللغة', 'Language'], ['الصوت', 'Sound'], ['الموسيقى', 'Music'], ['المؤثرات', 'Effects'], ['كتم الصوت', 'Mute'], ['بياناتك', 'Your data'], ['بيانات المزرعة', 'Farm data'], ['غيّر صورتك', 'Change picture'], ['غيّر اسمك', 'Change name'], ['الاسم', 'Name'], ['المستوى', 'Level'], ['العملات', 'Coins'], ['الذهب', 'Gold'], ['قطع الزراعة', 'Plots'], ['الحيوانات', 'Animals'], ['المباني', 'Buildings'], ['مساحة الأرض', 'Land size'], ['المنتجات المخزنة', 'Stored products'], ['اسم المزرعة', 'Farm name'], ['مفيش', 'None'],
+    ['احفظ حسابك بجوجل', 'Save your account with Google'], ['دخول بحساب جوجل (جهاز جديد)', 'Sign in with Google (new device)'], ['المزرعة: ', 'Farm: '], ['متزامنة مع السحابة', 'synced to the cloud'], ['محفوظة على جهازك بس (السحابة مش متاحة دلوقتي)', 'saved on this device only (cloud unavailable)'], ['محفوظة على جهازك بس (مفيش اتصال)', 'saved on this device only (offline)'], ['الحساب: ', 'Account: '], ['كود الجيران: ', 'Neighbour code: '],
+    ['الموسيقى مؤلفة ومتولّدة جوه اللعبة (مفيش ملف صوت)، حرة بالكامل CC0', 'Music is composed and generated inside the game (no audio file), fully free CC0'], ['فتح الإعدادات', 'Open settings']
+  ];
+  EN.sort((a, b) => b[0].length - a[0].length);
+  const hasAr = s => /[\u0600-\u06FF]/.test(s);
+  const toEn = s => { if (!hasAr(s)) return s; let o = s; for (const [a, b] of EN) if (o.indexOf(a) >= 0) o = o.split(a).join(b); return o; };
+  let busy = false;
+  const mo = new MutationObserver(ms => { if (ST.lang !== 'en' || busy) return; busy = true; try { ms.forEach(m => { if (m.type === 'characterData') tx(m.target); else m.addedNodes.forEach(walk); if (m.type === 'attributes') attrs(m.target); }); } finally { mo.takeRecords(); busy = false; } });
+  function tx(n) { const v = n.nodeValue; if (!hasAr(v)) return; const e = toEn(v); if (e !== v) { n.__ar = n.__ar || v; n.nodeValue = e; } }
+  function attrs(el) { ['title', 'placeholder', 'data-t', 'aria-label'].forEach(a => { const v = el.getAttribute && el.getAttribute(a); if (v && hasAr(v)) { el['__a_' + a] = el['__a_' + a] || v; el.setAttribute(a, toEn(v)); } }); }
+  function walk(n) { if (n.nodeType === 3) { tx(n); return; } if (n.nodeType !== 1) return; attrs(n); n.childNodes.forEach(walk); }
+  function restore(n) { if (n.nodeType === 3) { if (n.__ar) { n.nodeValue = n.__ar; n.__ar = null; } return; } if (n.nodeType !== 1) return; ['title', 'placeholder', 'data-t', 'aria-label'].forEach(a => { if (n['__a_' + a]) { n.setAttribute(a, n['__a_' + a]); n['__a_' + a] = null; } }); n.childNodes.forEach(restore); }
+  function setLang(l) {
+    ST.lang = l; saveSt(); document.documentElement.classList.toggle('en', l === 'en'); document.documentElement.lang = l;
+    busy = true; if (l === 'en') walk(document.body); else restore(document.body); mo.takeRecords(); busy = false;
+  }
+  mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder', 'data-t'] });
+  const css = document.createElement('style');
+  css.textContent = 'html.en #ov,html.en #toasts,html.en #placebar,html.en #tip,html.en #vbanner,html.en #profile{direction:ltr}.set h3{margin:10px 0 4px;font-size:15px;color:#7a3d00}.set .row{display:flex;align-items:center;gap:8px;padding:4px 0;font-weight:800}.set .row input[type=range]{flex:1;accent-color:#4fa51c}.set .kv{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed #d9bf86;font-weight:800;font-size:14px}.set .kv b{direction:ltr;color:#4a2a0c}.set .lg{display:flex;gap:8px}.foot .buy,.set .lg .buy{min-width:0!important}.set .lg .buy{margin:0;flex:1;font-size:15px;padding:8px}.set .src{font-size:11px;opacity:.75;padding-top:8px;text-align:center}.zb.sp{font-size:15px;color:#fff4d0;font-weight:900}';
+  document.head.appendChild(css);
+
+  /* ---------- data views ---------- */
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function farmRows(s) {
+    s = s || S; const L = s.land, stored = {}; Object.keys(s.barn || {}).forEach(k => stored[k] = (stored[k] || 0) + s.barn[k]); Object.keys(s.prod || {}).forEach(k => stored[k] = (stored[k] || 0) + s.prod[k]);
+    const prods = Object.keys(stored).filter(k => stored[k] > 0).map(k => { let n = k; try { n = nm(k); } catch (e) { } return esc(n) + ' ' + fmt(stored[k]); }).join('، ') || 'مفيش';
+    const r = [['اسم المزرعة', esc(s.name)], ['المستوى', s.level], ['العملات', fmt(s.coins)], ['الذهب', fmt(s.gold || 0)], ['قطع الزراعة', s.plots.filter(p => p.open).length], ['الحيوانات', s.animals.length], ['المباني', s.builds.filter(b => b.id !== 'house').length], ['مساحة الأرض', (L[2] - L[0]) + '×' + (L[3] - L[1])]];
+    return r.map(x => '<div class="kv"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '<div class="kv" style="display:block"><span>المنتجات المخزنة</span><div style="font-weight:700;font-size:13px;padding-top:3px">' + prods + '</div></div>';
+  }
+  function who() { const a = typeof avatarEl === 'function' ? avatarEl(48) : null; const w = document.createElement('div'); w.style.cssText = 'display:flex;align-items:center;gap:10px;justify-content:center;padding:8px'; if (a) { a.style.cssText += ';border-radius:10px;border:2px solid #9a6228'; w.appendChild(a); } const s = document.createElement('b'); s.style.fontSize = '18px'; s.textContent = S.player || 'مزارع'; w.appendChild(s); return w; }
+  window.openFarmPanel = function () {
+    const d = dlg('مزرعة ' + esc(S.player || ''), '<div class="set" style="padding:4px 14px 8px;overflow:auto"><div id="wh"></div>' + farmRows() + '</div><div class="foot"><button class="buy" id="fps">الإعدادات</button><button class="buy gray" id="fpc">تمام</button></div>');
+    d.querySelector('#wh').appendChild(who()); d.querySelector('#fps').onclick = () => openSettings(); d.querySelector('#fpc').onclick = closeModal;
+  };
+  window.openSettings = function () {
+    const d = dlg('الإعدادات', '<div class="set" style="padding:2px 14px 10px;overflow:auto">' +
+      '<h3>اللغة</h3><div class="lg"><button class="buy ' + (ST.lang === 'ar' ? '' : 'gray') + '" id="lar">العربية</button><button class="buy ' + (ST.lang === 'en' ? '' : 'gray') + '" id="len">English</button></div>' +
+      '<h3>الصوت</h3><div class="row"><span style="width:76px">الموسيقى</span><input type="range" id="vm" min="0" max="100" value="' + Math.round(ST.music * 100) + '"></div><div class="row"><span style="width:76px">المؤثرات</span><input type="range" id="vf" min="0" max="100" value="' + Math.round(ST.fx * 100) + '"></div><div class="row"><span>كتم الصوت</span><input type="checkbox" id="mu" ' + (ST.mute ? 'checked' : '') + '></div>' +
+      '<h3>بياناتك</h3><div id="wh"></div><div class="lg"><button class="buy alt" id="cpic">غيّر صورتك</button><button class="buy alt" id="cnm">غيّر اسمك</button></div><div id="acc" style="padding-top:8px">' + (window.CL ? CL.accountHtml() : '') + '</div>' +
+      '<h3>بيانات المزرعة</h3>' + farmRows() +
+      '<div class="src">الموسيقى مؤلفة ومتولّدة جوه اللعبة (مفيش ملف صوت)، حرة بالكامل CC0</div></div>');
+    d.querySelector('#wh').appendChild(who());
+    d.querySelector('#lar').onclick = () => { setLang('ar'); openSettings(); }; d.querySelector('#len').onclick = () => { setLang('en'); openSettings(); };
+    d.querySelector('#vm').oninput = e => { ST.music = e.target.value / 100; saveSt(); vols(); }; d.querySelector('#vf').oninput = e => { ST.fx = e.target.value / 100; saveSt(); vols(); }; d.querySelector('#vf').onchange = () => sfx('coin');
+    d.querySelector('#mu').onchange = e => { ST.mute = e.target.checked; saveSt(); vols(); syncMute(); };
+    d.querySelector('#cpic').onclick = () => { closeModal(); askAvatar(false); }; d.querySelector('#cnm').onclick = () => { closeModal(); askName(false); };
+    if (window.CL) CL.bind(d);
+  };
+
+  /* ---------- buttons next to zoom ---------- */
+  const zr = $('#zoomrow'), gear = document.createElement('div'), mu = document.createElement('div');
+  gear.className = 'zb sp'; gear.textContent = '⚙'; gear.title = 'الإعدادات'; gear.onclick = () => { if (!modalOpen()) openSettings(); };
+  mu.className = 'zb sp'; mu.onclick = () => { ST.mute = !ST.mute; saveSt(); vols(); syncMute(); auInit(); };
+  function syncMute() { mu.textContent = ST.mute ? '🔇' : '🔊'; mu.title = ST.mute ? 'تشغيل الصوت' : 'كتم الصوت'; }
+  zr.insertBefore(gear, zr.firstChild); zr.insertBefore(mu, zr.firstChild); syncMute();
+  new MutationObserver(() => { const pf = document.getElementById('profile'); if (pf) pf.style.visibility = modalOpen() ? 'hidden' : 'visible'; }).observe($('#ov'), { attributes: true, attributeFilter: ['class'] });
+  if (ST.lang === 'en') setLang('en');
+  window.__ex = { setLang, auInit, Au };
+})();
+
+/* ===== cloud: login, saves, neighbours (Firebase Spark, free) ===== */
+(function () {
+  const CFG = { apiKey: 'AIzaSyAUyHo_JHG6LsUTgfwksHhkIBb-wIpaUqA', authDomain: 'almazareta-farm.firebaseapp.com', projectId: 'almazareta-farm', storageBucket: 'almazareta-farm.firebasestorage.app', messagingSenderId: '577235735405', appId: '1:577235735405:web:1eece9a6de209190de4064' };
+  const SDK = 'https://www.gstatic.com/firebasejs/10.12.5/';
+  const CL = window.CL = { uid: null, status: 'off', code: null, linked: false, email: '', lastPush: 0, nb: [], inc: [], out: [], profiles: {} };
+  let auth = null, db = null, pushing = false, reqSnap = { a: [], b: [] };
+  const loadScript = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const genCode = () => Array.from({ length: 6 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
+
+  async function init() {
+    try {
+      await loadScript(SDK + 'firebase-app-compat.js'); await loadScript(SDK + 'firebase-auth-compat.js'); await loadScript(SDK + 'firebase-firestore-compat.js');
+      firebase.initializeApp(CFG); auth = firebase.auth(); db = firebase.firestore();
+      await new Promise(res => { const un = auth.onAuthStateChanged(u => { un(); res(u); }); });
+      if (!auth.currentUser) await auth.signInAnonymously();
+      afterAuth();
+    } catch (e) { CL.status = 'offline'; console.warn('cloud off', e && e.code); }
+  }
+  function userInfo() { const u = auth.currentUser; CL.uid = u.uid; const g = u.providerData.find(p => p.providerId === 'google.com'); CL.linked = !!g; CL.email = g ? g.email : ''; }
+  async function afterAuth() {
+    userInfo(); CL.status = 'on';
+    try {
+      const snap = await db.collection('farms').doc(CL.uid).get();
+      if (snap.exists) { const d = snap.data(); if (d.data && (!S.player || (d.ts || 0) > (S.ts || 0) + 60000)) { adopt(d); return; } }
+      await ensureProfile(); listen(); processAdd(); setInterval(maybePush, 30000);
+      if (S.player) push();
+    } catch (e) { CL.status = 'local'; console.warn('cloud read failed', e && e.code); }
+  }
+  function adopt(d) {
+    try { const j = JSON.parse(d.data); if (j && j.v === 4) { localStorage.setItem(KEY, JSON.stringify(j)); location.reload(); } } catch (e) { }
+  }
+  async function ensureProfile() {
+    const ref = db.collection('profiles').doc(CL.uid); const s = await ref.get();
+    if (s.exists && s.data().code) { CL.code = s.data().code; return; }
+    for (let k = 0; k < 6; k++) { const c = genCode(); try { await db.collection('codes').doc(c).set({ uid: CL.uid }); CL.code = c; await ref.set({ code: c, name: S.player || '', level: S.level || 1 }, { merge: true }); return; } catch (e) { } }
+  }
+  function maybePush() { if (!window.__visit && S.player && (S.ts || 0) > CL.lastPush) push(); }
+  async function push() {
+    if (pushing || !db || !S.player || window.__visit) return; pushing = true;
+    try {
+      const ts = S.ts || Date.now(), b = db.batch();
+      b.set(db.collection('farms').doc(CL.uid), { data: JSON.stringify(S), ts, level: S.level, name: S.name });
+      b.set(db.collection('profiles').doc(CL.uid), { name: S.player, level: S.level, av: S.av || null, farm: S.name, code: CL.code || null }, { merge: true });
+      await b.commit(); CL.lastPush = ts; CL.status = 'on';
+    } catch (e) { CL.status = 'local'; console.warn('push failed', e && e.code); }
+    pushing = false;
+  }
+  addEventListener('pagehide', () => { if (!window.__visit) maybePush(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) maybePush(); });
+  window.cloudPushNow = push;
+
+  /* ---- requests / neighbours ---- */
+  function listen() {
+    const upd = () => { const all = [...reqSnap.a, ...reqSnap.b]; CL.nb = []; CL.inc = []; CL.out = [];
+      all.forEach(r => { const other = r.from === CL.uid ? r.to : r.from; if (r.status === 'accepted') CL.nb.push({ uid: other, id: r.id }); else if (r.to === CL.uid) CL.inc.push(r); else CL.out.push(r); });
+      loadProfiles().then(renderBar); renderBar(); };
+    db.collection('requests').where('from', '==', CL.uid).onSnapshot(s => { reqSnap.a = s.docs.map(d => ({ id: d.id, ...d.data() })); upd(); }, e => console.warn(e.code));
+    db.collection('requests').where('to', '==', CL.uid).onSnapshot(s => { reqSnap.b = s.docs.map(d => ({ id: d.id, ...d.data() })); upd(); }, e => console.warn(e.code));
+  }
+  async function loadProfiles() {
+    const ids = [...new Set([...CL.nb.map(n => n.uid), ...CL.out.map(r => r.to)])].filter(u => !CL.profiles[u]);
+    await Promise.all(ids.map(async u => { try { const s = await db.collection('profiles').doc(u).get(); if (s.exists) CL.profiles[u] = s.data(); } catch (e) { } }));
+  }
+  function avEl(av, w, h) {
+    if (av && av.t === 'u') { const i = new Image(); i.src = av.d; i.style.cssText = 'width:' + w + 'px;height:' + h + 'px;border-radius:3px;background:#b9d9ef'; return i; }
+    const c = avatar(av && av.t === 'p' ? av.i : 0, w, h); c.style.cssText = 'width:' + w + 'px;height:' + h + 'px'; return c;
+  }
+  function renderBar() {
+    const w = $('#nbr'); if (!w) return; w.innerHTML = '';
+    const add = document.createElement('div'); add.className = 'nb' + (CL.inc.length ? ' help' : '');
+    add.innerHTML = '<div style="width:38px;height:36px;border-radius:3px;background:#7ccf3a;color:#fff;font:900 26px/34px system-ui;text-align:center;border:2px solid #4f9a1c;box-sizing:border-box">+</div><span>ضيف جار</span><small>' + (CL.inc.length ? CL.inc.length + ' طلب' : '&nbsp;') + '</small>';
+    add.onclick = openNeighbours; w.appendChild(add);
+    CL.nb.forEach(n => { const p = CL.profiles[n.uid] || { name: '...', level: 1 }; const d = document.createElement('div'); d.className = 'nb';
+      d.innerHTML = '<i><svg viewBox="0 0 48 48"><use href="#i-star"/></svg><b>' + (p.level || 1) + '</b></i>'; d.appendChild(avEl(p.av, 38, 36));
+      const s = document.createElement('span'); s.textContent = p.name; d.appendChild(s); const sm = document.createElement('small'); sm.textContent = 'زيارة'; d.appendChild(sm);
+      d.onclick = () => visitFarm(n.uid); w.appendChild(d); });
+  }
+  window.refreshNbr = function () { };
+  async function sendRequest(code) {
+    code = (code || '').trim().toUpperCase(); if (code.length < 4) { toast('اكتب كود الصاحب'); return; }
+    if (code === CL.code) { toast('ده كودك انت'); return; }
+    try {
+      const s = await db.collection('codes').doc(code).get(); if (!s.exists) { toast('الكود ده مش موجود'); return; }
+      const to = s.data().uid; if (to === CL.uid) { toast('ده كودك انت'); return; }
+      if (CL.nb.some(n => n.uid === to)) { toast('انتو جيران بالفعل'); return; }
+      const inc = CL.inc.find(r => r.from === to);
+      if (inc) { await db.collection('requests').doc(inc.id).update({ status: 'accepted' }); toast('بقيتوا جيران'); return; }
+      await db.collection('requests').doc(CL.uid + '_' + to).set({ from: CL.uid, to, fromName: S.player || '', fromAv: S.av || null, status: 'pending', t: Date.now() });
+      toast('بعتّله طلب. أول ما يقبل هتبقوا جيران');
+    } catch (e) { toast('حصلت مشكلة، جرب تاني'); console.warn(e.code); }
+  }
+  async function answer(id, ok) { try { if (ok) await db.collection('requests').doc(id).update({ status: 'accepted' }); else await db.collection('requests').doc(id).delete(); } catch (e) { toast('حصلت مشكلة، جرب تاني'); } }
+  function shareLink() { return location.origin + location.pathname + '?add=' + CL.code; }
+  function openNeighbours() {
+    if (modalOpen()) closeModal();
+    if (CL.status === 'offline' || !CL.uid) { dlg('الجيران', '<div class="msg">الجيران محتاجين إنترنت. جرب تاني لما النت يرجع.</div>'); return; }
+    const d = dlg('الجيران', '<div class="msg" style="padding-bottom:2px">كودك (ابعته لصاحبك)</div><div style="text-align:center;font:900 30px system-ui;letter-spacing:5px;color:#7a3d00;direction:ltr" id="mycode">' + (CL.code || '...') + '</div>' +
+      '<div style="padding:6px 18px"><button class="buy" id="shr" style="width:100%">ابعت لينك الإضافة</button></div>' +
+      '<div class="msg" style="padding-bottom:2px">عندك كود صاحبك؟</div><div style="padding:0 18px;display:flex;gap:6px;direction:ltr"><input id="fcode" maxlength="8" placeholder="CODE" style="flex:1;min-width:0;box-sizing:border-box;font:800 18px system-ui;text-align:center;text-transform:uppercase;padding:8px;border-radius:12px;border:2px solid #c9a15a"><button class="buy" id="fgo" style="min-width:70px;margin:0">ضيف</button></div>' +
+      '<div id="nlist" style="padding:8px 14px 12px;overflow:auto"></div>');
+    const fill = () => { const l = d.querySelector('#nlist'); if (!l) return; let h = '';
+      if (CL.inc.length) h += '<div class="msg" style="padding:6px 0 2px">طلبات جيران</div>' + CL.inc.map(r => '<div class="it2"><span>' + esc(r.fromName || 'لاعب') + '</span><button class="buy" data-a="' + r.id + '" style="min-width:60px;margin:0">اقبل</button><button class="buy gray" data-r="' + r.id + '" style="min-width:50px;margin:0">لأ</button></div>').join('');
+      if (CL.out.length) h += '<div class="msg" style="padding:6px 0 2px">في انتظار الرد</div>' + CL.out.map(r => '<div class="it2"><span>' + esc((CL.profiles[r.to] || {}).name || 'لاعب') + '</span><button class="buy gray" data-r="' + r.id + '" style="min-width:60px;margin:0">إلغاء</button></div>').join('');
+      if (CL.nb.length) h += '<div class="msg" style="padding:6px 0 2px">جيرانك (' + CL.nb.length + ')</div>' + CL.nb.map(n => '<div class="it2"><span>' + esc((CL.profiles[n.uid] || {}).name || 'لاعب') + '</span><button class="buy" data-v="' + n.uid + '" style="min-width:60px;margin:0">زور</button><button class="buy gray" data-r="' + n.id + '" style="min-width:50px;margin:0">شيل</button></div>').join('');
+      l.innerHTML = h;
+      l.querySelectorAll('[data-a]').forEach(b => b.onclick = () => answer(b.dataset.a, true));
+      l.querySelectorAll('[data-r]').forEach(b => b.onclick = () => answer(b.dataset.r, false));
+      l.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { closeModal(); visitFarm(b.dataset.v); }); };
+    fill(); const iv = setInterval(() => { if (!d.isConnected) { clearInterval(iv); return; } fill(); }, 1500);
+    d.querySelector('#fgo').onclick = () => sendRequest(d.querySelector('#fcode').value);
+    d.querySelector('#shr').onclick = async () => { const url = shareLink(), txt = 'ضيفني جار في المزاريظة: ' + url; try { if (navigator.share) await navigator.share({ text: txt, url }); else { await navigator.clipboard.writeText(url); toast('اتنسخ اللينك'); } } catch (e) { toast(url); } };
+  }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const st = document.createElement('style'); st.textContent = '.it2{display:flex;gap:6px;align-items:center;padding:5px 0;font-weight:800}.it2 span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body.visiting #bottom,body.visiting #bubbles,body.visiting #harvestall,body.visiting #hand{display:none!important}#vbanner{position:fixed;left:10px;right:10px;bottom:14px;z-index:30;display:none;background:rgba(60,35,10,.93);color:#fff;border:3px solid #e8c878;border-radius:16px;padding:10px 12px;font:800 15px "Geeza Pro","Noto Sans Arabic",Tahoma,sans-serif;text-align:center;direction:rtl}#vbanner button{font:inherit;margin-top:6px;padding:6px 22px;border-radius:12px;border:2px solid #fff;background:#b8452c;color:#fff}';
+  document.head.appendChild(st);
+  const vb = document.createElement('div'); vb.id = 'vbanner'; document.body.appendChild(vb);
+
+  /* ---- processing ?add=CODE ---- */
+  const q = new URLSearchParams(location.search).get('add'); if (q) { try { localStorage.setItem('hf_add', q.slice(0, 8)); history.replaceState(null, '', location.pathname); } catch (e) { } }
+  function processAdd() {
+    const t = setInterval(() => { const c = localStorage.getItem('hf_add'); if (!c) { clearInterval(t); return; } if (!S.player || modalOpen() || placing || !CL.code) return; clearInterval(t); localStorage.removeItem('hf_add');
+      db.collection('codes').doc(c.toUpperCase()).get().then(async s => { if (!s.exists) { toast('لينك الإضافة مش صحيح'); return; } const to = s.data().uid; if (to === CL.uid || CL.nb.some(n => n.uid === to)) return;
+        let nm = 'لاعب'; try { const p = await db.collection('profiles').doc(to).get(); if (p.exists) nm = p.data().name || nm; } catch (e) { }
+        confirmBox('تضيف ' + esc(nm) + ' جار ليك؟', 'ضيف', () => sendRequest(c)); }).catch(() => { }); }, 1500);
+  }
+
+  /* ---- visiting a neighbour (view only) ---- */
+  let mine = null;
+  async function visitFarm(uid) {
+    if (window.__visit) return;
+    try {
+      const s = await db.collection('farms').doc(uid).get(); if (!s.exists) { toast('مزرعته لسه مفيهاش حاجة'); return; }
+      const j = JSON.parse(s.data().data); if (!j || j.v !== 4) throw 0;
+      const left = 10 * 60000 - (now() - (S.nbr[uid] || 0)); let rw = '';
+      if (left <= 0) { S.nbr[uid] = now(); addCoins(10); addXp(5); dirty = true; save(); rw = ' وخدت 10 عملة و5 خبرة'; }
+      mine = S; window.__visit = true; S = j; document.body.classList.add('visiting'); layoutAnimals(); showProfile(); hud(); fitView(); hideTip();
+      const p = CL.profiles[uid] || {}; vb.innerHTML = 'بتزور مزرعة ' + esc(j.player || p.name || '') + ' (مشاهدة بس)' + rw + '<br><button id="vback">ارجع لمزرعتك</button>'; vb.style.display = 'block';
+      vb.querySelector('#vback').onclick = backHome;
+    } catch (e) { toast('مقدرتش أفتح المزرعة دلوقتي'); console.warn(e && e.code); }
+  }
+  function backHome() { if (!window.__visit) return; S = mine; mine = null; window.__visit = false; document.body.classList.remove('visiting'); vb.style.display = 'none'; layoutAnimals(); showProfile(); hud(); fitView(); }
+  const _tap = tap; tap = function (sx, sy) { if (window.__visit) return; _tap(sx, sy); };
+  window.visitFarm = visitFarm; window.openNeighbours = openNeighbours;
+
+  /* ---- account (Google) ---- */
+  async function linkGoogle() {
+    const prov = new firebase.auth.GoogleAuthProvider();
+    try { await auth.currentUser.linkWithPopup(prov); userInfo(); toast('اتحفظ حسابك بجوجل'); await push(); }
+    catch (e) {
+      if (e.code === 'auth/credential-already-in-use' && e.credential) { confirmBox('الحساب ده عليه مزرعة محفوظة. تحمّلها مكان المزرعة اللي على الجهاز ده؟', 'حمّل', async () => { try { await auth.signInWithCredential(e.credential); userInfo(); const s = await db.collection('farms').doc(CL.uid).get(); if (s.exists) adopt(s.data()); else { await ensureProfile(); push(); } } catch (x) { toast('معرفتش أدخل'); } }); }
+      else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('معرفتش أربط جوجل. جرب تاني');
+    }
+  }
+  async function signInGoogle() {
+    const prov = new firebase.auth.GoogleAuthProvider();
+    try { await auth.signInWithPopup(prov); userInfo(); const s = await db.collection('farms').doc(CL.uid).get(); if (s.exists) { confirmBox('لقيت مزرعة محفوظة على الحساب ده. تحمّلها مكان اللي على الجهاز؟', 'حمّل', () => adopt(s.data())); } else { await ensureProfile(); push(); toast('مفيش مزرعة قديمة، رفعت اللي عندك'); } }
+    catch (e) { if (e.code !== 'auth/popup-closed-by-user') toast('معرفتش أدخل بجوجل'); }
+  }
+  CL.accountHtml = () => {
+    const st = CL.status === 'on' ? 'متزامنة مع السحابة' : CL.status === 'local' ? 'محفوظة على جهازك بس (السحابة مش متاحة دلوقتي)' : 'محفوظة على جهازك بس (مفيش اتصال)';
+    return '<div class="msg" style="padding:4px 0">المزرعة: ' + st + '</div>' + (CL.linked ? '<div class="msg" style="padding:2px 0">الحساب: ' + esc(CL.email) + '</div>' : (CL.uid ? '<button class="buy" id="glink" style="width:100%;margin-bottom:6px">احفظ حسابك بجوجل</button><button class="buy alt" id="gsign" style="width:100%">دخول بحساب جوجل (جهاز جديد)</button>' : '')) + (CL.code ? '<div class="msg" style="padding:6px 0 0">كود الجيران: <b style="direction:ltr;display:inline-block;letter-spacing:3px">' + CL.code + '</b></div>' : '');
+  };
+  CL.bind = d => { const a = d.querySelector('#glink'), b = d.querySelector('#gsign'); if (a) a.onclick = linkGoogle; if (b) b.onclick = signInGoogle; };
+  CL.test = { sendRequest, answer, visitFarm, backHome, push };
+  renderBar();
+  init();
+})();
 
 </script>
 </body>
