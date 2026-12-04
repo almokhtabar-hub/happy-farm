@@ -1079,12 +1079,13 @@ function fresh() {
   };
 }
 function load() {
-  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 4) { if (/السعيدة/.test(j.name || '')) j.name = 'المزاريظة'; return j; } } catch (e) { }
+  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 4) { if (/السعيدة/.test(j.name || '')) j.name = 'المزاريظة'; /* TEST GRANT (remove this line to stop): one-time +1,000,000 coins for the owner's existing save only */ if (j.player === 'يوسف' && !j.g1m) { j.coins = (j.coins || 0) + 1000000; j.g1m = 1; } return j; } } catch (e) { }
   return fresh();
 }
 S = load();
 let dirty = false;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } dirty = false; }
+if (S.g1m) save();
 setInterval(() => { if (dirty) save(); }, 3000);
 addEventListener('pagehide', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
