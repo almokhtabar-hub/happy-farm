@@ -1761,7 +1761,7 @@ function frame(ts) {
       drawSprite(apiary(), x, y + 8); drawBees(x, y - 24, bi);
       const hn = honeyOf(b);
       if (hn) { const bb = Math.sin(tAcc * 4 + bi) * 3; ctx.save(); ctx.translate(x, y - d.iw * .62 + bb); ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.strokeStyle = '#d8a01a'; ctx.lineWidth = 2.5; ctx.stroke(); drawProduct(ctx, 'honey', 0, 1, .72); if (hn > 1) { ctx.fillStyle = '#8a5a06'; ctx.font = '800 11px "Geeza Pro",Tahoma,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(hn, 0, 18); } ctx.restore(); }
-    } else imgB(d.img, x, y + d.ib, d.iw);
+    } else if (b.id !== 'store') imgB(d.img, x, y + d.ib, d.iw);
     if (b.job && !bReady(b)) {
       const im = IMGS[d.img]; const hh = im && im.naturalWidth ? d.iw * im.naturalHeight / im.naturalWidth : d.iw * 1.05;
       if (b.id === 'bakery') drawSmoke(x, y + d.ib - hh, d.iw, hh, .223, .075, false);
