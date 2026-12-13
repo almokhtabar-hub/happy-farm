@@ -1242,3 +1242,123 @@
     reset: function () { for (var k in cache) delete cache[k]; for (var j in selfCache) delete selfCache[j]; }
   };
 })();
+
+
+/* ===== لوحة تفاصيل صاحب المزرعة وقت الزيارة ===== */
+(function () {
+  if (window.__visitPanel) return; window.__visitPanel = 1;
+  var lastUid = null;
+  document.addEventListener('click', function (e) {
+    try {
+      var t = e.target && e.target.closest ? e.target.closest('[data-v]') : null;
+      if (t && t.dataset && t.dataset.v) { lastUid = t.dataset.v; return; }
+      var nb = e.target && e.target.closest ? e.target.closest('#nbr .nb') : null;
+      if (nb && window.CL && CL.nb) {
+        var kids = Array.prototype.slice.call(document.querySelectorAll('#nbr .nb'));
+        var i = kids.indexOf(nb);
+        if (i > 0 && CL.nb[i - 1]) lastUid = CL.nb[i - 1].uid;
+      }
+    } catch (err) { }
+  }, true);
+  var st = document.createElement('style');
+  st.textContent =
+    '#vpCard{position:fixed;top:86px;right:8px;width:47%;max-width:250px;max-height:46vh;overflow:auto;background:linear-gradient(#fdf3d8,#f0dcb0);border:2px solid #8a5a22;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,.35);font-family:system-ui,-apple-system,sans-serif;direction:rtl;color:#4a2a0c;z-index:60;padding:6px 8px;display:none}' +
+    '#vpCard .h{display:flex;align-items:center;gap:6px;border-bottom:1px solid #c9a86a;padding-bottom:5px;margin-bottom:5px}' +
+    '#vpCard .h b{font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '#vpCard .h i{font-style:normal;font-size:10px;background:#7ccf3a;color:#fff;border:1px solid #4f9a1c;border-radius:6px;padding:1px 5px}' +
+    '#vpCard .r{display:flex;gap:4px;font-size:11px;line-height:1.55;margin:1px 0}' +
+    '#vpCard .r u{text-decoration:none;color:#8a5a22;min-width:52px;flex:0 0 auto}' +
+    '#vpCard .r span{flex:1;overflow:hidden;text-overflow:ellipsis}' +
+    '#vpCard .x{position:absolute;top:4px;left:6px;font:900 13px system-ui;color:#8a5a22;cursor:pointer}' +
+    '#vpCard.min .b{display:none}';
+  document.head.appendChild(st);
+  var card = document.createElement('div');
+  card.id = 'vpCard';
+  card.innerHTML = '<div class="h"><span class="av"></span><b>—</b><i>—</i></div><div class="b"></div><div class="x">−</div>';
+  card.addEventListener('click', function (e) { if (e.target.className === 'x') { card.classList.toggle('min'); e.target.textContent = card.classList.contains('min') ? '+' : '−'; } });
+  document.body.appendChild(card);
+  function fmt(n) { try { return (n || 0).toLocaleString('en-US'); } catch (e) { return String(n || 0); } }
+  function nm(map, id, arr) {
+    try { if (map && map[id] && map[id].name) return map[id].name; } catch (e) { }
+    try { if (arr) { for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i].name; } } catch (e) { }
+    return id;
+  }
+  function top(map, n) { var out = []; for (var k in map) { if (map[k] > 0) out.push([k, map[k]]); } out.sort(function (a, b) { return b[1] - a[1]; }); return out.slice(0, n); }
+  var sig = '';
+  function place() {
+    try {
+      var cv = document.querySelector('canvas'); if (!cv) return;
+      var r = cv.getBoundingClientRect();
+      card.style.top = (r.top + 86) + 'px';
+      card.style.right = Math.max(6, (window.innerWidth - r.right) + 8) + 'px';
+    } catch (e) { }
+  }
+  window.addEventListener('resize', place);
+  window.addEventListener('orientationchange', place);
+  var fetched = {}, cache = {};
+  function fetchProf(uid) {
+    if (!uid || fetched[uid]) return;
+    fetched[uid] = 1;
+    try {
+      if (typeof db !== 'undefined' && db) db.collection('profiles').doc(uid).get().then(function (d) {
+        if (d && d.exists) { cache[uid] = d.data(); }
+      }).catch(function () { });
+    } catch (e) { }
+  }
+  function tick() {
+    var on = !!window.__visit;
+    if (!on) { if (card.style.display !== 'none') card.style.display = 'none'; sig = ''; return; }
+    var S = null;
+    try { S = window.__hf && window.__hf.S ? window.__hf.S() : null; } catch (e) { }
+    if (!S) return;
+    var p = {};
+    try { if (lastUid && window.CL && CL.profiles && CL.profiles[lastUid]) p = CL.profiles[lastUid]; } catch (e) { }
+    try { if (lastUid && !p.code && cache[lastUid]) p = cache[lastUid]; } catch (e) { }
+    try { if (lastUid) fetchProf(lastUid); } catch (e) { }
+    try {
+      if (!p.code && window.CL && CL.profiles) {
+        for (var pk in CL.profiles) { var pq = CL.profiles[pk]; if (pq && pq.name === S.player && (!pq.farm || pq.farm === S.name)) { p = pq; lastUid = pk; break; } }
+      }
+    } catch (e) { }
+    var barn = S.barn || {}, prod = S.prod || {};
+    var totStore = 0; for (var k in barn) totStore += barn[k] || 0; for (var k2 in prod) totStore += prod[k2] || 0;
+    var planted = {}, nPlant = 0, nOpen = 0;
+    (S.plots || []).forEach(function (pl) { if (!pl) return; if (pl.open) nOpen++; if (pl.crop) { planted[pl.crop] = (planted[pl.crop] || 0) + 1; nPlant++; } });
+    var anim = {}; (S.animals || []).forEach(function (a) { if (a && a.id) anim[a.id] = (anim[a.id] || 0) + 1; });
+    var stt = S.stats || {};
+    var s2 = JSON.stringify([S.player, S.name, S.level, S.xp, S.coins, S.gold, totStore, nPlant, nOpen, p.code, p.name]);
+    if (s2 === sig) { if (card.style.display !== 'block') card.style.display = 'block'; return; }
+    sig = s2;
+    var who = p.name || S.player || '—';
+    var code = p.code || '—';
+    var farm = p.farm || S.name || '—';
+    var lvl = S.level || 1;
+    var storeTxt = fmt(totStore) + (top(barn, 3).length ? ' · ' + top(barn, 3).map(function (a) { return nm(CROP, a[0]) + ' ' + fmt(a[1]); }).join('، ') : '');
+    if (top(prod, 2).length) storeTxt += ' · ' + top(prod, 2).map(function (a) { return nm(PRODUCTS, a[0]) + ' ' + fmt(a[1]); }).join('، ');
+    var plantTxt = fmt(nPlant) + (top(planted, 3).length ? ' · ' + top(planted, 3).map(function (a) { return nm(CROP, a[0]) + ' ' + a[1]; }).join('، ') : '');
+    var animTxt = Object.keys(anim).length ? Object.keys(anim).map(function (k) { return nm(null, k, (typeof ANIMALS !== 'undefined' ? ANIMALS : null)) + ' ' + anim[k]; }).join('، ') : 'مفيش';
+    try {
+      var avw = card.querySelector('.h .av');
+      if (avw && !avw.dataset.done && p.av) {
+        if (p.av.t === 'u' && p.av.d) { var im = new Image(); im.src = p.av.d; im.style.cssText = 'width:26px;height:26px;border-radius:5px;border:1px solid #8a5a22;object-fit:cover'; avw.appendChild(im); avw.dataset.done = '1'; }
+        else if (typeof avatar === 'function') { var ac = avatar(p.av.t === 'p' ? p.av.i : 0, 26, 26); ac.style.cssText = 'width:26px;height:26px;border-radius:5px;border:1px solid #8a5a22'; avw.appendChild(ac); avw.dataset.done = '1'; }
+      }
+    } catch (e) { }
+    card.querySelector('.h b').textContent = who;
+    card.querySelector('.h i').textContent = 'لفل ' + lvl;
+    card.querySelector('.b').innerHTML =
+      '<div class="r"><u>الآي دي</u><span style="direction:ltr;text-align:right;letter-spacing:1.5px;font-weight:800">' + code + '</span></div>' +
+      '<div class="r"><u>المزرعة</u><span>' + farm + '</span></div>' +
+      '<div class="r"><u>الفلوس</u><span>' + fmt(S.coins) + ' عملة' + (S.gold ? ' · ' + fmt(S.gold) + ' ذهب' : '') + '</span></div>' +
+      '<div class="r"><u>الخبرة</u><span>' + fmt(S.xp) + '</span></div>' +
+      '<div class="r"><u>المخزون</u><span>' + storeTxt + '</span></div>' +
+      '<div class="r"><u>مزروع</u><span>' + plantTxt + '</span></div>' +
+      '<div class="r"><u>الحيوانات</u><span>' + animTxt + '</span></div>' +
+      '<div class="r"><u>الأراضي</u><span>' + fmt(nOpen) + ' أرض مفتوحة</span></div>' +
+      '<div class="r"><u>حصاد</u><span>' + fmt(stt.harvested) + ' · أرباح ' + fmt(stt.earned) + '</span></div>';
+    place();
+    card.style.display = 'block';
+  }
+  setInterval(tick, 800);
+  tick();
+})();
