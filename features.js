@@ -71,12 +71,14 @@
   }
 
   function arm(g, sx, swing, dirSide) {
-    g.save(); g.translate(sx, -38.4); g.rotate(swing * .3);
+    g.save(); g.translate(sx, -38.4); g.rotate(swing * .3 + (sx > 0 ? -.12 : .12));
     // كتف
     el(g, 0, .8, 2.7, 2.5, gr(g, -2.6, -1.5, 2.6, 2.5, [[0, C.shirtHi], [1, C.shirtShade]]), C.shirtLine, .8);
     // كم مطوي
     rr(g, -2.2, 0, 4.4, 7.4, 2.1, gr(g, -2.5, 0, 2.5, 7.4, [[0, C.shirtHi], [.6, C.shirt], [1, C.shirtShade]]), C.shirtLine, .85);
     rr(g, -2.4, 5.7, 4.8, 2, .9, C.shirtShade, C.shirtLine, .7);
+    // خط الكوع
+    ln(g, -1.5, 7.2, 1.5, 7.2, 'rgba(120,100,70,.45)', .8);
     // دراع مكشوف
     rr(g, -1.6, 7.4, 3.2, 4.4, 1.5, gr(g, -1.7, 7.2, 1.7, 11.8, [[0, C.skinHi], [1, C.skinMid]]), C.skinLine, .7);
     // كف
