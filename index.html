@@ -1411,6 +1411,7 @@ function buildOk(x, y) {
 function placeAt(fx, fy) {
   const d = placing;
   if (d.recipes || d.build) {
+    if (d.id === 'store' && S.builds.some(function (b) { return b.id === 'store'; })) { toast('عندك مخزن واحد بس'); endPlace(); return; }
     const bx = Math.round(fx - 1), by = Math.round(fy - 1);
     if (!buildOk(bx, by)) { toast('المكان ده مش فاضي. اختار مكان على العشب'); return; }
     if (S.coins < d.cost) { toast('العملات مش كفاية'); endPlace(); return; }
@@ -1994,6 +1995,7 @@ function placeAt(fx, fy) {
   if (d.kind === 'pen') { const x = Math.round(fx - d.size / 2), y = Math.round(fy - d.size / 2); pend = { x, y }; if (!rectFree([x, y, x + d.size, y + d.size])) toast('المكان ده مش فاضي'); renderBar(); return; }
   if (d.kind === 'fence') { const x = Math.round(fx), y = Math.round(fy); if (!d.a || d.b) { d.a = { x, y }; d.b = null; } else d.b = { x, y }; renderBar(); return; }
   if (d.recipes || d.build) {
+    if (d.id === 'store' && S.builds.some(function (b) { return b.id === 'store'; })) { toast('عندك مخزن واحد بس'); endPlace(); return; }
     const bx = Math.round(fx - 1), by = Math.round(fy - 1);
     if (!buildOk(bx, by)) { toast('المكان ده مش فاضي. اختار مكان على العشب'); return; }
     if (S.coins < d.cost) { toast('العملات مش كفاية'); endPlace(); return; }
