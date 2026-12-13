@@ -499,7 +499,7 @@
       const it = document.createElement('div'); it.className = 'it';
       const box = document.createElement('div');
       box.style.cssText = 'flex:0 0 44px;width:44px;height:44px;border-radius:10px;background:#f6e2b8;display:flex;align-items:center;justify-content:center;font-weight:900;color:#7a4b12';
-      box.textContent = ord.cust.slice(0, 2); it.appendChild(box);
+      box.textContent = (ord.cust.split(' ')[0] || ord.cust).slice(0, 4); box.style.fontSize = '12px'; it.appendChild(box);
       const t = document.createElement('div');
       let lines = '';
       for (const id in ord.items) {
@@ -749,7 +749,7 @@
   /* ---------------- المركز ---------------- */
   function card(host, title, sub, badge, fn) {
     const c = document.createElement('div'); c.className = 'card';
-    c.style.cssText = 'cursor:pointer;position:relative';
+    c.style.cssText = 'cursor:pointer;position:relative;min-height:0;padding:8px 10px';
     const h = document.createElement('h4'); h.textContent = title; c.appendChild(h);
     const p = document.createElement('p'); p.textContent = sub; c.appendChild(p);
     if (badge) {
