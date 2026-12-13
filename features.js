@@ -1121,3 +1121,124 @@
 
   window.__farm = { openHub: openHub, orders: () => S.orders, field: () => S.field, siloCap: siloCap, cropsTotal: cropsTotal, merchPhase: merchPhase, ensure: ensure };
 })();
+/* ================= طبقة الرسم المرسوم (painted art) ================= */
+(function () {
+  if (window.__paintedLayer) return; window.__paintedLayer = 1;
+  var NAMES = ['cow', 'hen', 'house', 'barn', 'granary'];
+  var P = {};
+  var RS = 3;
+  function addScript(src) {
+    try { var s = document.createElement('script'); s.src = src; s.async = true; document.head.appendChild(s); } catch (e) { }
+  }
+  addScript('painted_art.js');
+  function poll() {
+    var D = window.PAINTED;
+    if (D) {
+      for (var i = 0; i < NAMES.length; i++) {
+        var k = NAMES[i];
+        if (P[k] || !D[k]) continue;
+        (function (name) {
+          var im = new Image();
+          im.onload = function () { P[name] = im; };
+          im.src = D[name];
+        })(k);
+      }
+    }
+    for (var j = 0; j < NAMES.length; j++) if (!P[NAMES[j]]) return false;
+    return true;
+  }
+  var ticks = 0;
+  var iv = setInterval(function () { ticks++; if (poll() || ticks > 400) clearInterval(iv); }, 200);
+  function shadow(g, x, y, rx, ry, a) {
+    g.save(); g.globalAlpha = a; g.fillStyle = '#12300f';
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); g.restore();
+  }
+  var ocow = window.cow, ochick = window.chick;
+  window.cow = function (g) {
+    var im = P.cow;
+    if (!im) return ocow && ocow.apply(this, arguments);
+    var w = 46, h = w * im.height / im.width;
+    shadow(g, 0, .6, 17, 5.4, .26);
+    g.drawImage(im, -24, -h, w, h);
+  };
+  window.chick = function (g, x, y, s, flip) {
+    var im = P.hen;
+    if (!im) return ochick && ochick.apply(this, arguments);
+    g.save(); g.translate(x, y); g.scale((flip ? -1 : 1) * s, s);
+    var h = 15.5, w = h * im.width / im.height;
+    shadow(g, 0, .4, 6.2, 2.1, .28);
+    g.drawImage(im, -w / 2, -h, w, h);
+    g.restore();
+  };
+  function inkBox(c) {
+    try {
+      var cv = c.cv, w = cv.width, h = cv.height;
+      var sc = document.createElement('canvas'); sc.width = w; sc.height = h;
+      var sg = sc.getContext('2d'); sg.drawImage(cv, 0, 0);
+      var d = sg.getImageData(0, 0, w, h).data;
+      var x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          if (d[(y * w + x) * 4 + 3] > 12) {
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          }
+        }
+      }
+      if (x1 < 0) return null;
+      return { x: x0 / RS + c.bx, y: y0 / RS + c.by, w: (x1 - x0 + 1) / RS, h: (y1 - y0 + 1) / RS };
+    } catch (e) { return null; }
+  }
+  function kindOf(key) {
+    if (key === 'barn') return 'barn';
+    if (key === 'house') return 'house';
+    if (key.indexOf('gran_') === 0) return 'granary';
+    return null;
+  }
+  function build(bx, by, bw, bh, fn) {
+    var cv = document.createElement('canvas');
+    cv.width = Math.ceil(bw * RS); cv.height = Math.ceil(bh * RS);
+    var g = cv.getContext('2d');
+    g.scale(RS, RS); g.translate(-bx, -by);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    fn(g);
+    return { cv: cv, bx: bx, by: by, bw: bw, bh: bh };
+  }
+  var GSLOTS = [[-27, 8], [-1, 13], [25, 8], [1, -1], [-38, -1]];
+  var ospr = window.spr, cache = {}, selfCache = {};
+  window.spr = function (key, bx, by, bw, bh, fn) {
+    var kind = kindOf(key);
+    var im = kind && P[kind];
+    if (!im) {
+      if ((key === 'pen_cow' || key === 'pen_chicken') && P.cow && P.hen) {
+        if (selfCache[key]) return selfCache[key];
+        selfCache[key] = build(bx, by, bw, bh, fn);
+        return selfCache[key];
+      }
+      return ospr.apply(this, arguments);
+    }
+    if (cache[key]) return cache[key];
+    var base = ospr.apply(this, arguments);
+    var bb = inkBox(base) || { x: bx, y: by, w: bw, h: bh };
+    var cv = document.createElement('canvas');
+    cv.width = base.cv.width; cv.height = base.cv.height;
+    var g = cv.getContext('2d');
+    g.scale(RS, RS); g.translate(-bx, -by);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    var pad = Math.min(4, bb.h * .04);
+    shadow(g, bb.x + bb.w * .5, bb.y + bb.h - pad * .6, bb.w * .40, bb.w * .12, .22);
+    g.drawImage(im, bb.x, bb.y + pad, bb.w, bb.h - pad);
+    if (kind === 'granary' && window.drawGoodsPile) {
+      var sig = key.slice(5), parts = sig.match(/(jar|wheel|sack|basket|bale)(\d)/g) || [];
+      for (var i = 0; i < parts.length; i++) {
+        var sl = GSLOTS[i] || GSLOTS[0];
+        try { window.drawGoodsPile(g, sl[0], sl[1], parts[i].replace(/\d/g, ''), +parts[i].replace(/\D/g, '')); } catch (e) { }
+      }
+    }
+    cache[key] = { cv: cv, bx: bx, by: by, bw: bw, bh: bh };
+    return cache[key];
+  };
+  window.__painted = {
+    ready: function () { return Object.keys(P); },
+    reset: function () { for (var k in cache) delete cache[k]; for (var j in selfCache) delete selfCache[j]; }
+  };
+})();
