@@ -1475,6 +1475,7 @@ function collectJob(bi, quiet) {
 function collectBuildings() { S.builds.forEach((b, i) => { if (b.id !== 'house') collectJob(i, true); }); }
 function openBuilding(bi) {
   const b = S.builds[bi], d = bDef(b);
+  if (b && b.id === 'store' && window.openStore) { window.openStore(); return; }
   const dg = dlg(d.name, '<div class="body list"></div>');
   const body = dg.querySelector('.body');
   const row = (cvEl, html, btn) => { const it = document.createElement('div'); it.className = 'it'; cvEl.style.cssText = 'width:46px;height:44px;flex:0 0 46px'; it.appendChild(cvEl); const t = document.createElement('div'); t.innerHTML = html; it.appendChild(t); if (btn) it.appendChild(btn); body.appendChild(it); };
@@ -2655,10 +2656,11 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
 })();
 
 /* ===== storage yards: mill, bakery, house ===== */
-const YARD_IDS = { house: 1, mill: 1, bakery: 1 };
+const YARD_IDS = { house: 1, mill: 1, bakery: 1, store: 1 };
 function yardRectFor(id, x, y, dir) {
   if (id === 'house') { const m = { dl: [x, y + 2, x + 2, y + 4], dr: [x + 2, y, x + 4, y + 2], ul: [x - 2, y, x, y + 2], ur: [x, y - 2, x + 2, y] }; return m[dir || 'dl'] || m.dl; }
   if (id === 'mill' || id === 'bakery') return [x, y + 2, x + 2, y + 3];
+  if (id === 'store') return [x, y + 2, x + 2, y + 4];
   return null;
 }
 function yardRect(b) { return b.yard === 0 ? null : yardRectFor(b.id, b.x, b.y, b.dir); }
@@ -2846,12 +2848,12 @@ function crate() { }
 function pushYards(L) {
   S.builds.forEach(b => {
     const r = yardRect(b); if (!r) return; const key = (r[0] + r[2]) / 2 + (r[1] + r[3]) / 2 + .2;
-    if (b.id === 'house') {
+    if (b.id === 'store') {
       const [gx, gy] = iso((r[0] + r[2]) / 2, (r[1] + r[3]) / 2 + .1);
       L.push([key, () => drawGranary(gx, gy)]);
       return;
     }
-    const rc = bDef(b).recipes; if (!b.job) return; const rec = recOf(b), ready = bReady(b);
+    const bd = bDef(b), rc = bd && bd.recipes; if (!rc || !b.job) return; const rec = recOf(b), ready = bReady(b);
     const [x1, y1] = iso(r[0] + .5, r[1] + .5), [x2, y2] = iso(r[0] + 1.5, r[1] + .5);
     if (!ready) { const k = Object.keys(rec.in)[0]; L.push([key, () => { cell(x1, y1 + 2, k, rec.in[k]); }]); }
     else { const k = Object.keys(rec.out)[0]; L.push([key, () => { cell(x2, y2 + 2, k, rec.out[k]); }]); }
