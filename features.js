@@ -55,12 +55,17 @@
   }
 
   function arm(sx, swing, sleeveLen, skinVisible) {
-    ctx.save(); ctx.translate(sx, -37.5); ctx.rotate(swing * .38);
-    // كم القميص
-    rr(-2.8, -1.5, 5.6, sleeveLen, 2.6, gr(-2.8, 0, 2.8, sleeveLen, [[0, C.shirt], [1, C.shirtShade]]), C.shirtLine, .8);
+    ctx.save(); ctx.translate(sx, -37.6); ctx.rotate(swing * .42);
+    // كتف
+    el(0, .6, 2.9, 2.6, gr(-2.4, -1, 2.4, 2, [[0, C.shirt], [1, C.shirtShade]]), C.shirtLine, .7);
+    // كم القميص (مطوي)
+    rr(-2.35, 0, 4.7, sleeveLen, 2.2, gr(-2.3, 0, 2.3, sleeveLen, [[0, '#fffaf0'], [.6, C.shirt], [1, C.shirtShade]]), C.shirtLine, .8);
+    rr(-2.45, sleeveLen - 1.5, 4.9, 1.9, .9, C.shirtShade, C.shirtLine, .6);
+    // دراع مكشوف
+    rr(-1.75, sleeveLen + .2, 3.5, 4.6, 1.6, gr(-1.6, sleeveLen, 1.6, sleeveLen + 5, [[0, C.skin], [1, C.skinMid]]), C.skinLine, .6);
     // كف
-    el(0, sleeveLen + 1.4, 2.5, 2.8, gr(-2, sleeveLen - 1, 2, sleeveLen + 4, [[0, C.skin], [1, C.skinMid]]), C.skinLine, .7);
-    if (skinVisible) { el(0, sleeveLen + 1.2, 1.5, 1.7, C.skinMid); }
+    el(0, sleeveLen + 5.6, 2.4, 2.7, gr(-1.8, sleeveLen + 3, 1.8, sleeveLen + 8, [[0, '#ffdcbb'], [1, C.skinMid]]), C.skinLine, .7);
+    if (skinVisible) { ctx.globalAlpha = .35; el(-.7, sleeveLen + 5.2, 1.1, 1.5, C.skinDark); ctx.globalAlpha = 1; }
     ctx.restore();
   }
 
@@ -117,9 +122,9 @@
     // شريط
     rr(cx - 8.3, cy - 3.2, 16.6, 3.4, 1.4, gr(cx - 8, cy - 3, cx + 8, cy, [[0, '#c25a3c'], [1, C.band]]), '#6d2a18', .8);
     // بريم القبعة
-    el(cx, cy + 1.6, 14, 4.2, gr(cx - 13, cy - 2, cx + 13, cy + 5, [[0, '#ffeeb0'], [.5, C.straw], [1, C.strawDark]]), C.strawLine, 1);
+    el(cx, cy + 2.2, 12.6, 3.9, gr(cx - 13, cy - 2, cx + 13, cy + 5, [[0, '#ffeeb0'], [.5, C.straw], [1, C.strawDark]]), C.strawLine, 1);
     // حافة مظللة تحت البريم
-    ctx.globalAlpha = .35; el(cx, cy + 2.6, 12.6, 2.6, '#6b4a12'); ctx.globalAlpha = 1;
+    ctx.globalAlpha = .32; el(cx, cy + 3.1, 11.4, 2.4, '#6b4a12'); ctx.globalAlpha = 1;
     // لمعة
     ctx.globalAlpha = .4; el(cx - 3.4, cy - 8.4, 2.6, 1.1, '#fffbe0'); ctx.globalAlpha = 1;
   }
@@ -134,7 +139,7 @@
     boot(-6.4 + sw * .18, -4.6, false, Math.max(0, s) * 2.4);
     boot(0.4 - sw * .18, -4.6, true, Math.max(0, -s) * 2.4);
     // دراعات (اللي ورا الأول)
-    ctx.save(); ctx.globalAlpha = .92; arm(-9.4, -s, 10.5, false); ctx.restore();
+    ctx.save(); ctx.globalAlpha = .92; arm(-9.9, -s, 7.6, false); ctx.restore();
     // جسم: قميص
     rr(-9, -39, 18, 16, 5, gr(-9, -39, 9, -23, [[0, '#fffaf0'], [.5, C.shirt], [1, C.shirtShade]]), C.shirtLine, .9);
     // كاروهات
@@ -155,10 +160,13 @@
     // حزام
     rr(-7.4, -25.4, 14.8, 3.1, 1.2, gr(-7, -25, 7, -22, [[0, '#8a5a2a'], [1, '#5c3a16']]), '#3a2410', .7);
     rr(-2.1, -25.7, 4.2, 3.7, 1, C.brass, '#8a6410', .7);
+    // خصر
+    ctx.globalAlpha = .18; rr(-8.4, -26.4, 16.8, 2.6, 1, '#3a2410', null); ctx.globalAlpha = 1;
     // طرحة رقبة
     el(0, -39.6, 3.4, 2.1, '#c2432f', '#7d2416', .7);
+    el(0, -40.6, 2.2, 1.2, '#e0604a');
     // دراع قدام
-    arm(9.4, s, 10.5, true);
+    arm(9.9, s, 7.6, true);
   }
 
   function bodySide(walk, ph) {
@@ -173,7 +181,7 @@
     leg(1.6 + sw * .5, s * .8, Math.max(0, s) * 2.6, false);
     boot(2 + sw * .7, -4.6, false, Math.max(0, s) * 2.6);
     // دراع ورا
-    ctx.globalAlpha = .85; arm(-4.4, -s * .9, 10.2, false); ctx.globalAlpha = 1;
+    ctx.globalAlpha = .85; arm(-4.8, -s * .9, 7.4, false); ctx.globalAlpha = 1;
     // جسم جانبي
     rr(-6.6, -39, 13.2, 16.4, 5, gr(-6, -39, 6, -23, [[0, '#fffaf0'], [.5, C.shirt], [1, C.shirtShade]]), C.shirtLine, .9);
     ctx.strokeStyle = C.plaid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-6, -34); ctx.lineTo(6, -34); ctx.stroke();
@@ -182,7 +190,7 @@
     rr(-6.6, -25.4, 13.4, 3.1, 1.2, gr(-6, -25, 6, -22, [[0, '#8a5a2a'], [1, '#5c3a16']]), '#3a2410', .7);
     rr(1.2, -25.7, 3.8, 3.5, 1, C.brass, '#8a6410', .7);
     // دراع قدام
-    arm(5.2, s * 1.15, 10.4, true);
+    arm(6.1, s * 1.15, 7.6, true);
   }
 
   function headSide(cx, cy, back) {
@@ -210,8 +218,8 @@
     for (let i = -1; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(cx + i * 3, cy - 10); ctx.quadraticCurveTo(cx + i * 3.4, cy - 5, cx + i * 3, cy + 1); ctx.stroke(); }
     rr(cx - 7.4, cy - 3, 15, 3.3, 1.4, gr(cx - 7, cy - 3, cx + 7, cy, [[0, '#c25a3c'], [1, C.band]]), '#6d2a18', .8);
     // بريم واسع من قدام
-    el(cx + 1.2, cy + 1.8, 13.4, 4.1, gr(cx - 11, cy - 2, cx + 13, cy + 5, [[0, '#ffeeb0'], [.5, C.straw], [1, C.strawDark]]), C.strawLine, 1);
-    ctx.globalAlpha = .32; el(cx + 1.2, cy + 2.8, 12, 2.5, '#6b4a12'); ctx.globalAlpha = 1;
+    el(cx + .6, cy + 2.2, 12.4, 3.9, gr(cx - 11, cy - 2, cx + 13, cy + 5, [[0, '#ffeeb0'], [.5, C.straw], [1, C.strawDark]]), C.strawLine, 1);
+    ctx.globalAlpha = .3; el(cx + .6, cy + 3.1, 11.2, 2.3, '#6b4a12'); ctx.globalAlpha = 1;
     ctx.globalAlpha = .4; el(cx - 2.6, cy - 8.2, 2.4, 1, '#fffbe0'); ctx.globalAlpha = 1;
   }
 
