@@ -2433,10 +2433,19 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
     ['coin', 'chime', 'pop'].forEach(k => { if (AD[k]) Au.fx[k] = mkA(b64url(AD[k]), false); });
     Au.mu = curTrack();
   } catch (e) { Au.err = 'init'; } }
-  function vols() { if (Au.mu) Au.mu.volume = ST.mute ? 0 : Math.max(0, Math.min(1, ST.music)); Object.keys(Au.fx).forEach(k => { Au.fx[k].volume = ST.mute ? 0 : Math.max(0, Math.min(1, ST.fx)); }); }
+  function vols() {
+    if (Au.mu) Au.mu.volume = ST.mute ? 0 : Math.max(0, Math.min(1, ST.music));
+    Object.keys(Au.fx).forEach(k => { Au.fx[k].volume = ST.mute ? 0 : Math.max(0, Math.min(1, ST.fx)); });
+    /* iOS Safari ignores .volume on media elements, so mute has to really pause playback */
+    if (ST.mute) {
+      try { if (Au.mu && !Au.mu.paused) Au.mu.pause(); } catch (e) { }
+      ['bees', 'animals', 'water'].forEach(k => { const a = Amb[k]; if (a && !a.paused) { try { a.pause(); } catch (e) { } } });
+    }
+  }
   function auInit() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
-    if (!Au.mu || ST.mute) return;
+    if (ST.mute) { try { if (Au.mu && !Au.mu.paused) Au.mu.pause(); } catch (e) { } ['bees', 'animals', 'water'].forEach(k => { const a = Amb[k]; if (a && !a.paused) { try { a.pause(); } catch (e) { } } }); return; }
+    if (!Au.mu) return;
     vols();
     if (Au.mu.paused) { try { const p = Au.mu.play(); if (p && p.catch) p.catch(e => { Au.err = (e && e.name) || 'rej'; }); else Au.ok++; } catch (e) { Au.err = 'throw'; } }
   }
@@ -2562,7 +2571,7 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
   /* ---------- buttons next to zoom ---------- */
   const zr = $('#zoomrow'), gear = document.createElement('div'), mu = document.createElement('div');
   gear.className = 'zb sp'; gear.textContent = '⚙'; gear.title = 'الإعدادات'; gear.onclick = () => { if (!modalOpen()) openSettings(); };
-  mu.className = 'zb sp'; mu.onclick = () => { ST.mute = !ST.mute; saveSt(); vols(); syncMute(); if (!ST.mute) { auInit(); setTimeout(() => sfx('chime'), 120); } try { toast(ST.mute ? 'الصوت مقفول' : 'الصوت شغال'); } catch (e) { } };
+  mu.className = 'zb sp'; mu.onclick = () => { ST.mute = !ST.mute; saveSt(); vols(); if (!ST.mute) { try { if (Au.mu) { Au.mu.volume = Math.max(0, Math.min(1, ST.music)); const p = Au.mu.play(); if (p && p.catch) p.catch(e => { Au.err = (e && e.name) || 'rej'; }); } } catch (e) { } auInit(); setTimeout(() => sfx('chime'), 120); } syncMute(); try { toast(ST.mute ? 'الصوت مقفول' : 'الصوت شغال'); } catch (e) { } };
   function syncMute() { const run = !!(Au.mu && !Au.mu.paused); const ag = document.getElementById('adiag'); if (ag) ag.textContent = audioDiag(); mu.textContent = ST.mute ? '🔇' : '🔊'; mu.style.opacity = !ST.mute && !run ? '.45' : '1'; mu.title = ST.mute ? 'الصوت مقفول، دوس عشان تفتحه' : run ? 'الصوت شغال، دوس عشان تقفله' : 'دوس في أي مكان عشان الصوت يشتغل'; mu.dataset.state = ST.mute ? 'muted' : run ? 'on' : 'waiting'; }
   setInterval(syncMute, 700);
   zr.insertBefore(gear, zr.firstChild); zr.insertBefore(mu, zr.firstChild); syncMute();
