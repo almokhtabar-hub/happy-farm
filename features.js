@@ -71,18 +71,18 @@
   }
 
   function arm(g, sx, swing, dirSide) {
-    g.save(); g.translate(sx, -38.2); g.rotate(swing * .46);
+    g.save(); g.translate(sx, -38.4); g.rotate(swing * .3);
     // كتف
-    el(g, 0, .8, 3, 2.7, gr(g, -2.6, -1.5, 2.6, 2.5, [[0, C.shirtHi], [1, C.shirtShade]]), C.shirtLine, .8);
+    el(g, 0, .8, 2.7, 2.5, gr(g, -2.6, -1.5, 2.6, 2.5, [[0, C.shirtHi], [1, C.shirtShade]]), C.shirtLine, .8);
     // كم مطوي
-    rr(g, -2.5, 0, 5, 7.4, 2.3, gr(g, -2.5, 0, 2.5, 7.4, [[0, C.shirtHi], [.6, C.shirt], [1, C.shirtShade]]), C.shirtLine, .85);
-    rr(g, -2.7, 5.7, 5.4, 2.1, 1, C.shirtShade, C.shirtLine, .7);
+    rr(g, -2.2, 0, 4.4, 7.4, 2.1, gr(g, -2.5, 0, 2.5, 7.4, [[0, C.shirtHi], [.6, C.shirt], [1, C.shirtShade]]), C.shirtLine, .85);
+    rr(g, -2.4, 5.7, 4.8, 2, .9, C.shirtShade, C.shirtLine, .7);
     // دراع مكشوف
-    rr(g, -1.8, 7.4, 3.6, 4.4, 1.7, gr(g, -1.7, 7.2, 1.7, 11.8, [[0, C.skinHi], [1, C.skinMid]]), C.skinLine, .7);
+    rr(g, -1.6, 7.4, 3.2, 4.4, 1.5, gr(g, -1.7, 7.2, 1.7, 11.8, [[0, C.skinHi], [1, C.skinMid]]), C.skinLine, .7);
     // كف
-    el(g, .2, 12.7, 2.5, 2.8, gr(g, -1.8, 10.5, 1.8, 15, [[0, C.skinHi], [1, C.skinMid]]), C.skinLine, .75);
+    el(g, .1, 12.5, 2.2, 2.5, gr(g, -1.8, 10.5, 1.8, 15, [[0, C.skinHi], [1, C.skinMid]]), C.skinLine, .75);
     // إبهام
-    el(g, -1.9, 12.1, .9, 1.3, C.skinMid, C.skinLine, .5);
+    el(g, -1.7, 12, .8, 1.1, C.skinMid, C.skinLine, .5);
     g.restore();
   }
 
@@ -175,7 +175,7 @@
 
   /* ---------------- الجسم ---------------- */
   function torso(g, side) {
-    const w = side ? 13 : 18;
+    const w = side ? 12.6 : 17;
     rr(g, -w / 2, -39.4, w, 16.4, 5, gr(g, -w / 2, -39.4, w / 2, -23, [[0, C.shirtHi], [.45, C.shirt], [1, C.shirtShade]]), C.shirtLine, .95);
     // كاروهات
     g.strokeStyle = C.plaid; g.lineWidth = 1.05;
@@ -230,11 +230,11 @@
       leg(g, .4, P.legB, P.liftB, false);
       boot(g, -6.4, -4.6, false, P.liftF);
       boot(g, .4, -4.6, true, P.liftB);
-      g.globalAlpha = .93; arm(g, -9.6, P.armBack, 'l'); g.globalAlpha = 1;
+      g.globalAlpha = .93; arm(g, -8.9, P.armBack, 'l'); g.globalAlpha = 1;
       torso(g, false);
-      arm(g, 9.6, P.arm, 'r');
+      arm(g, 8.9, P.arm, 'r');
       headBack(g, 0, -50);
-      hat(g, 0, -58, false);
+      hat(g, 0, -56.4, false);
     } else if (dir === 'dl' || dir === 'dr') {
       g.save();
       if (dir === 'dl') g.scale(-1, 1);
@@ -249,8 +249,10 @@
       g.globalAlpha = .88; arm(g, -4.6, -P.arm, 'l'); g.globalAlpha = 1;
       torso(g, true);
       arm(g, 6.2, P.arm * 1.2, 'r');
+      g.save(); g.translate(2.2, -50); g.scale(.93, 1); g.translate(0, 50);
       headSide(g, .6, -50);
-      hat(g, .2, -58, true);
+      g.restore();
+      hat(g, 2.1, -58, true);
       g.restore();
     } else {
       leg(g, -6.4, P.legF, P.liftF, true);
