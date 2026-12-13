@@ -452,6 +452,18 @@
     return d;
   }
 
+  /* تحميل شيت المزارع المرسوم (ملف منفصل) */
+  try {
+    if (!window.__fshLoader) {
+      window.__fshLoader = 1;
+      const sc = document.createElement('script');
+      sc.src = 'farmer_sheet.js'; sc.async = true;
+      document.head.appendChild(sc);
+    }
+  } catch (e) { }
+
+  const SROW = { df: 0, dr: 1, dl: 2, db: 3 };
+
   function drawFarmerHQ(x, y) {
     const dir = ME.dir || 'df';
     const walk = !!ME.moving;
@@ -459,6 +471,20 @@
     if (walk) {
       const cyc = (ME.ph || 0) * 10.5 / (Math.PI * 2);
       ph = ((Math.floor(cyc * 8) % 8) + 8) % 8;
+    }
+    const SH = window.__fsh;
+    if (SH) {
+      // الشيت المرسوم: ٤ اتجاهات × ٤ فريمات
+      const CW = 108, CH = 128, row = (SROW[dir] === undefined ? 0 : SROW[dir]);
+      const fr = walk ? (ph % 4) : 0;
+      ctx.save();
+      ctx.globalAlpha = .30; ctx.fillStyle = '#12300f';
+      ctx.beginPath(); ctx.ellipse(x + 1.4, y + 1.2, 12.5, 4.0, 0, 0, 7); ctx.fill();
+      ctx.globalAlpha = .14; ctx.beginPath(); ctx.ellipse(x + 1.4, y + 1.7, 17.5, 5.6, 0, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.drawImage(SH, fr * CW, row * CH, CW, CH, x - 54, y - 116, CW, CH);
+      ctx.restore();
+      return;
     }
     const c = sprite(dir, ph, walk);
     ctx.save();
