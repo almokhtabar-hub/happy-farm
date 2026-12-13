@@ -1303,3 +1303,19 @@
   }, 700);
   window.__store = { migrate: migrate, def: addDef };
 })();
+
+
+/* ===== أيقونة المخزن في السوق ===== */
+(function () {
+  var t = setInterval(function () {
+    try {
+      if (!window.PAINTED || !window.PAINTED.granary) return;
+      if (typeof IMGS === 'undefined' || !IMGS) return;
+      if (IMGS.store) { clearInterval(t); return; }
+      var im = new Image();
+      im.onload = function () { IMGS.store = im; };
+      im.src = window.PAINTED.granary;
+      clearInterval(t);
+    } catch (e) { }
+  }, 500);
+})();
