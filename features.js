@@ -1,318 +1,455 @@
 /* ================================================================
-   المزاريظة — المزارع v4 (ستايل فارم فيلي: رسم ناعم، مفيش حدود سودة)
-   قبعة قش صفرا · شنب · قميص أحمر بأكمام مرفوعة · أفرول جينز أزرق
-   ٤ اتجاهات × ٨ فريمات مشي · كاش سبريت
+   المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
+   ألوان مأخوذة من المرجع نفسه · تظليل بلوكات ناعم · مفيش حدود سودة
+   الرسم ٤× ثم تصغير → حواف ناعمة زي الرسم المرسوم
    ================================================================ */
 (function () {
   'use strict';
 
-  const P = {
-    skinT: '#ffcb97', skinB: '#d68f5a', skinD: '#ab6a3c',
-    hairT: '#6b4526', hairB: '#3a210c',
-    shirtT: '#f2563a', shirtB: '#ad2718',
-    denimT: '#5c9df7', denimB: '#1b449c',
-    bootT: '#b87f47', bootB: '#5a3818',
-    hatT: '#ffe15c', hatB: '#dda01a', hatHi: '#fffbd6',
-    bandT: '#c58a24', bandB: '#96610f',
-    gold: '#ffd54a', goldB: '#bd8b14',
-    dark: '#2f1d0d'
+  const C = {
+    hat: '#ffdf33', hatHi: '#fff3a0', hatMid: '#ffd21a', hatSh: '#ee9c16', hatDeep: '#bd6a1a',
+    band: '#a8551a', bandSh: '#7d3a0e',
+    hair: '#4a3009', hairHi: '#6b4a1c', hairSh: '#2e1c04',
+    skin: '#f7c08d', skinHi: '#ffe3bd', skinMid: '#eaa972', skinSh: '#c47c4c', skinDeep: '#9c5528',
+    mus: '#552e1b', musHi: '#7a4a2c', musSh: '#341a0c',
+    shirt: '#e8281a', shirtHi: '#ff6a4a', shirtSh: '#b81607', shirtDeep: '#7d0d02',
+    den: '#1e9bf0', denHi: '#57c8ff', denMid: '#0b74cf', denSh: '#0a49a8', denDeep: '#062a72',
+    boot: '#a6632f', bootHi: '#c8874a', bootSh: '#6f3c15', bootDeep: '#4a2508',
+    eye: '#2e1c0c'
   };
 
+  const S = 4; // معامل الرسم
+
   /* ---------- أدوات ---------- */
+  function p(g, fn) { g.beginPath(); fn(g); g.closePath(); }
+  function fill(g, fn, col) { p(g, fn); g.fillStyle = col; g.fill(); }
+  // تعبئة بتدرّج داخل شكل مقصوص
+  function gradFill(g, fn, stops, x0, y0, x1, y1) {
+    g.save(); p(g, fn); g.clip();
+    const gd = g.createLinearGradient(x0, y0, x1, y1);
+    for (const st of stops) gd.addColorStop(st[0], st[1]);
+    g.fillStyle = gd; g.fillRect(-200, -300, 400, 400);
+    g.restore();
+  }
+  // بقعة ناعمة (ظل/نور) جوه شكل مقصوص
+  function soft(g, clipFn, cx, cy, r, col, a) {
+    g.save(); p(g, clipFn); g.clip();
+    const rg = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+    rg.addColorStop(0, col.replace('A', a));
+    rg.addColorStop(1, col.replace('A', 0));
+    g.fillStyle = rg; g.fillRect(-200, -300, 400, 400);
+    g.restore();
+  }
   function ell(g, x, y, rx, ry, rot) { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, 7); g.closePath(); }
-  function rrect(g, x, y, w, h, r) {
-    const rr = Math.min(r, w / 2, h / 2);
+  function rr(g, x, y, w, h, r) {
+    const q = Math.min(r, w / 2, h / 2);
     g.beginPath();
-    g.moveTo(x + rr, y);
-    g.lineTo(x + w - rr, y); g.quadraticCurveTo(x + w, y, x + w, y + rr);
-    g.lineTo(x + w, y + h - rr); g.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
-    g.lineTo(x + rr, y + h); g.quadraticCurveTo(x, y + h, x, y + h - rr);
-    g.lineTo(x, y + rr); g.quadraticCurveTo(x, y, x + rr, y);
+    g.moveTo(x + q, y); g.lineTo(x + w - q, y); g.quadraticCurveTo(x + w, y, x + w, y + q);
+    g.lineTo(x + w, y + h - q); g.quadraticCurveTo(x + w, y + h, x + w - q, y + h);
+    g.lineTo(x + q, y + h); g.quadraticCurveTo(x, y + h, x, y + h - q);
+    g.lineTo(x, y + q); g.quadraticCurveTo(x, y, x + q, y);
     g.closePath();
   }
-  // تعبئة: تدرّج + نور + ظل. مفيش حدود سودة خالص.
-  function paint(g, fn, top, bot, x0, y0, x1, y1, opt) {
-    opt = opt || {};
-    g.save(); g.beginPath(); fn(g); g.closePath(); g.clip();
-    const gd = g.createLinearGradient(x0, y0, x1, y1);
-    gd.addColorStop(0, top); gd.addColorStop(1, bot);
-    g.fillStyle = gd; g.fillRect(-120, -220, 240, 320);
-    if (opt.lx !== undefined) {
-      const r = g.createRadialGradient(opt.lx, opt.ly, 0, opt.lx, opt.ly, opt.lr || 9);
-      r.addColorStop(0, 'rgba(255,248,226,' + (opt.la || .55) + ')');
-      r.addColorStop(1, 'rgba(255,248,226,0)');
-      g.fillStyle = r; g.fillRect(-120, -220, 240, 320);
-    }
-    if (opt.sx !== undefined) {
-      const s = g.createRadialGradient(opt.sx, opt.sy, 0, opt.sx, opt.sy, opt.sr || 10);
-      s.addColorStop(0, 'rgba(48,34,88,' + (opt.sa || .30) + ')');
-      s.addColorStop(1, 'rgba(48,34,88,0)');
-      g.fillStyle = s; g.fillRect(-120, -220, 240, 320);
-    }
+
+  /* ================= الأجزاء (إحداثيات التصميم، القدم عند 0) ================= */
+
+  // الجزمة
+  function boot(g, x, y, flip) {
+    g.save(); g.translate(x, y); if (flip) g.scale(-1, 1);
+    const shape = gg => {
+      gg.moveTo(-5.6, 0);
+      gg.lineTo(-5.6, -5.4);
+      gg.bezierCurveTo(-5.6, -9.4, -2.6, -11.2, 1.2, -11.2);
+      gg.bezierCurveTo(5.2, -11.2, 7.2, -9.6, 7.2, -6.2);
+      gg.bezierCurveTo(7.2, -2.2, 4.4, 0, 0, 0);
+      gg.closePath();
+    };
+    gradFill(g, shape, [[0, C.bootHi], [.45, C.boot], [1, C.bootSh]], -5, -11, 7, 0);
+    soft(g, shape, 2.2, -2.2, 6, 'rgba(60,28,6,A)', .45);
+    soft(g, shape, -2.4, -8.4, 5, 'rgba(255,226,190,A)', .5);
+    // نعل
+    fill(g, gg => { gg.moveTo(-6, -0.4); gg.lineTo(7.6, -0.4); gg.lineTo(7.2, -2.2); gg.lineTo(-5.6, -2.2); gg.closePath(); }, C.bootDeep);
+    // لمعة
+    fill(g, gg => ell(gg, -2.2, -8.6, 2.6, 1.5, -.25), 'rgba(255,240,214,.55)');
     g.restore();
   }
-  function dot(g, x, y, rx, ry, col, a, rot) {
-    g.save(); g.globalAlpha = a === undefined ? 1 : a;
-    ell(g, x, y, rx, ry, rot); g.fillStyle = col; g.fill(); g.restore();
-  }
 
-  /* ---------- الرجل ---------- */
-  // أصل الإحداثيات عند مفصل الفخذ
+  // رجل (فخذ + سمانة) — أصل الإحداثيات عند الفخذ
   function leg(g, ang, back) {
     g.save(); g.rotate(ang);
-    const w = 9.6, h = 23;
-    paint(g, gg => rrect(gg, -w / 2, -1, w, h + 1, 4.6),
-      back ? '#4a86d6' : P.denimT, back ? '#12306c' : P.denimB,
-      -w / 2, 0, w / 2, 0,
-      { lx: -w * .28, ly: h * .28, lr: 7, la: .40, sx: w * .42, sy: h * .8, sr: 7, sa: .26 });
-    // بنطة الركبة
-    dot(g, 0, h * .5, w * .2, w * .13, '#0d2a63', .16);
-    // الجزمة
-    const by = h;
-    paint(g, gg => {
-      gg.moveTo(-5.4, by);
-      gg.lineTo(-5.4, by - 5.2);
-      gg.bezierCurveTo(-5.4, by - 8.6, -2.4, by - 9.4, .4, by - 9.4);
-      gg.bezierCurveTo(3.6, by - 9.4, 5.8, by - 8, 5.8, by - 5);
-      gg.lineTo(5.8, by);
+    const H = 23, W = 11.5;
+    const shape = gg => {
+      gg.moveTo(-W / 2, -1);
+      gg.bezierCurveTo(-W / 2 - .8, H * .42, -W / 2 - .6, H * .74, -W / 2 + .4, H);
+      gg.lineTo(W / 2 - .4, H);
+      gg.bezierCurveTo(W / 2 + .8, H * .74, W / 2 + .9, H * .42, W / 2, -1);
       gg.closePath();
-    }, back ? '#a9713d' : P.bootT, back ? '#4d2f14' : P.bootB, -5, by - 9, 6, by,
-      { lx: -1.6, ly: by - 7, lr: 4, la: .45, sx: 2.6, sy: by - 2, sr: 5, sa: .22 });
-    dot(g, .2, by - .8, 5.6, 1.6, '#4a2c12', .45);
+    };
+    const base = back ? '#0b62bd' : C.den;
+    gradFill(g, shape, [[0, back ? '#4aa8e8' : C.denHi], [.35, base], [1, back ? C.denDeep : C.denSh]], -W / 2, 0, W / 2, H);
+    // ظل جوه الرجل من الناحية اليمين
+    soft(g, shape, W * .52, H * .62, W * .8, 'rgba(4,26,86,A)', .55);
+    // نور على الجنب الشمال
+    soft(g, shape, -W * .42, H * .3, W * .7, 'rgba(190,240,255,A)', .5);
+    // كرمشة الركبة
+    fill(g, gg => { gg.moveTo(-W * .34, H * .5); gg.quadraticCurveTo(0, H * .5 - 2.2, W * .34, H * .5 + .4); gg.lineTo(W * .34, H * .5 + 1.4); gg.quadraticCurveTo(0, H * .5 - .8, -W * .34, H * .5 + 1.2); gg.closePath(); },
+      'rgba(4,26,86,.28)');
+    // خط الجناب
+    fill(g, gg => { gg.moveTo(W * .1, 0); gg.lineTo(W * .12, H * .96); gg.lineTo(W * .2, H * .96); gg.lineTo(W * .18, 0); gg.closePath(); },
+      'rgba(4,26,86,.18)');
     g.restore();
   }
 
-  /* ---------- الدراع ---------- */
-  // أصل الإحداثيات عند الكتف
-  function arm(g, ang, back, side) {
+  // دراع — أصل الإحداثيات عند الكتف
+  function arm(g, ang, back) {
     g.save(); g.rotate(ang);
-    const w = 7.0;
+    const W = 8.4, SH = 13.5; // طول الكم
     // كم القميص
-    paint(g, gg => rrect(gg, -w / 2, -3.4, w, 14.2, 3.6),
-      back ? '#c33a29' : P.shirtT, back ? '#8a1e12' : P.shirtB,
-      -w / 2, 0, w / 2, 0,
-      { lx: -w * .26, ly: 3, lr: 6, la: .5, sx: w * .4, sy: 10, sr: 6, sa: .24 });
-    // كفّة الكم
-    paint(g, gg => rrect(gg, -w / 2 - .5, 9.2, w + 1, 3.2, 1.6),
-      back ? '#b8352a' : '#f47052', back ? '#8a1e12' : '#bb3320', 0, 9, 0, 13, {});
-    // الساعد
-    paint(g, gg => rrect(gg, -2.75, 11.6, 5.5, 9.2, 2.6),
-      back ? '#dda175' : P.skinT, back ? '#b4774a' : P.skinB, -3, 12, 3, 12,
-      { lx: -1.2, ly: 15, lr: 4, la: .4 });
-    // اليد
-    paint(g, gg => ell(gg, 0, 23.2, 3.2, 3.4),
-      back ? '#dda175' : P.skinT, back ? '#b4774a' : P.skinB, -3, 19, 3, 19,
-      { lx: -1.2, ly: 21, lr: 3.2, la: .45 });
-    dot(g, 0, 22, .45, 1.4, '#b8794a', .35);
+    const sleeve = gg => {
+      gg.moveTo(-W / 2, -2.6);
+      gg.bezierCurveTo(-W / 2 - 1.2, SH * .45, -W / 2 - 1.6, SH - 2.4, -W / 2 - .6, SH);
+      gg.bezierCurveTo(-1, SH + 1.6, 1, SH + 1.6, W / 2 + .6, SH);
+      gg.bezierCurveTo(W / 2 + 1.6, SH - 2.4, W / 2 + 1.2, SH * .45, W / 2, -2.6);
+      gg.closePath();
+    };
+    const shBase = back ? '#b3140a' : C.shirt;
+    gradFill(g, sleeve, [[0, back ? '#e02a18' : C.shirtHi], [.4, shBase], [1, back ? C.shirtDeep : C.shirtSh]], -W / 2, 0, W / 2, SH);
+    soft(g, sleeve, W * .5, SH * .6, W * .9, 'rgba(90,8,2,A)', .5);
+    soft(g, sleeve, -W * .45, SH * .28, W * .7, 'rgba(255,210,180,A)', .42);
+    // كفّة الكم المطوية
+    const cuff = gg => {
+      gg.moveTo(-W / 2 - .8, SH - 3.2);
+      gg.bezierCurveTo(-W * .2, SH - 1.4, W * .2, SH - 1.4, W / 2 + .8, SH - 3.2);
+      gg.lineTo(W / 2 + 1.2, SH + .6);
+      gg.bezierCurveTo(W * .2, SH + 2.4, -W * .2, SH + 2.4, -W / 2 - 1.2, SH + .6);
+      gg.closePath();
+    };
+    gradFill(g, cuff, [[0, '#ff7454'], [1, back ? '#a81208' : '#c01c0c']], 0, SH - 3, 0, SH + 2);
+    // ساعد
+    const fore = gg => {
+      gg.moveTo(-W * .36, SH + .4);
+      gg.bezierCurveTo(-W * .4, SH + 6, -W * .34, SH + 10, -W * .3, SH + 13);
+      gg.bezierCurveTo(-1, SH + 14.4, 1, SH + 14.4, W * .3, SH + 13);
+      gg.bezierCurveTo(W * .34, SH + 10, W * .4, SH + 6, W * .36, SH + .4);
+      gg.closePath();
+    };
+    gradFill(g, fore, [[0, back ? '#e6a878' : C.skinHi], [.5, back ? '#d29a68' : C.skin], [1, back ? '#b87b4e' : C.skinSh]], -3, SH, 3, SH + 14);
+    soft(g, fore, 2, SH + 11, 5, 'rgba(140,70,30,A)', .45);
+    // إيد
+    const hand = gg => {
+      gg.moveTo(-W * .34, SH + 12.4);
+      gg.bezierCurveTo(-W * .5, SH + 17, -W * .34, SH + 21.4, 0, SH + 21.4);
+      gg.bezierCurveTo(W * .34, SH + 21.4, W * .5, SH + 17, W * .34, SH + 12.4);
+      gg.closePath();
+    };
+    gradFill(g, hand, [[0, back ? '#e6a878' : C.skinHi], [.6, back ? '#d29a68' : C.skin], [1, back ? '#b87b4e' : C.skinSh]], -3, SH + 12, 3, SH + 22);
+    soft(g, hand, 1.6, SH + 18, 4.4, 'rgba(140,70,30,A)', .4);
+    // صوابع
+    g.save(); g.globalAlpha = .35; g.strokeStyle = '#a86038'; g.lineWidth = .9; g.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const yy = SH + 16 + i * 1.9;
+      g.beginPath(); g.moveTo(-W * .2, yy); g.quadraticCurveTo(0, yy + .9, W * .2, yy); g.stroke();
+    }
+    g.restore();
     g.restore();
   }
 
-  /* ---------- الجسم ---------- */
+  // الجسم (قميص + أفرول)
   function torso(g, side) {
-    const w = side ? 11.4 : 13.4, top = -54.5, bot = -33.5;
+    const W = side ? 11.5 : 15, TOP = -62, BOT = -34;
     // قميص
-    paint(g, gg => {
-      gg.moveTo(-w, bot);
-      gg.bezierCurveTo(-w - 1, top + 12, -w + 1, top + 1.6, -w * .55, top - .4);
-      gg.quadraticCurveTo(0, top - 2.6, w * .55, top - .4);
-      gg.bezierCurveTo(w - 1, top + 1.6, w + 1, top + 12, w, bot);
+    const shirt = gg => {
+      gg.moveTo(-W, BOT);
+      gg.bezierCurveTo(-W - 1.4, TOP + 14, -W + .4, TOP + 3, -W * .52, TOP - .6);
+      gg.bezierCurveTo(-2, TOP - 2.6, 2, TOP - 2.6, W * .52, TOP - .6);
+      gg.bezierCurveTo(W - .4, TOP + 3, W + 1.4, TOP + 14, W, BOT);
       gg.closePath();
-    }, P.shirtT, P.shirtB, -w, top, w, bot,
-      { lx: -w * .55, ly: top + 6, lr: 11, la: .5, sx: w * .62, sy: bot - 3, sr: 11, sa: .26 });
+    };
+    gradFill(g, shirt, [[0, C.shirtHi], [.42, C.shirt], [1, C.shirtSh]], -W, TOP, W, BOT);
+    soft(g, shirt, W * .62, BOT - 6, W * .9, 'rgba(90,8,2,A)', .55);
+    soft(g, shirt, -W * .6, TOP + 8, W * .8, 'rgba(255,214,190,A)', .45);
     // رقبة
-    paint(g, gg => rrect(gg, -4.4, top - 6.6, 8.8, 9, 4),
-      P.skinT, P.skinB, -5, top - 7, 5, top + 2, { lx: -1.8, ly: top - 4, lr: 4, la: .45 });
+    const neck = gg => {
+      gg.moveTo(-4.4, TOP - 6.4);
+      gg.bezierCurveTo(-4.6, TOP + 2, -5, TOP + 4, -5.4, TOP + 5.4);
+      gg.lineTo(5.4, TOP + 5.4);
+      gg.bezierCurveTo(5, TOP + 4, 4.6, TOP + 2, 4.4, TOP - 6.4);
+      gg.closePath();
+    };
+    gradFill(g, neck, [[0, C.skinHi], [.6, C.skinMid], [1, C.skinSh]], -4, TOP - 6, 4, TOP + 5);
+    soft(g, neck, 2.4, TOP + 2, 5, 'rgba(120,60,20,A)', .5);
+    // ياقة
+    if (!side) {
+      fill(g, gg => { gg.moveTo(-4.8, TOP - .8); gg.quadraticCurveTo(0, TOP + 2.2, 4.8, TOP - .8); gg.quadraticCurveTo(0, TOP + 5.4, -4.8, TOP - .8); gg.closePath(); },
+        '#d4381f');
+    }
+    // ظل تحت الذقن على الياقة
+    soft(g, shirt, 0, TOP + 1, 8, 'rgba(70,6,0,A)', .5);
+    // كرمشات تحت الإبط
+    g.save(); g.globalAlpha = .22;
+    fill(g, gg => { gg.moveTo(-W * .82, TOP + 12); gg.quadraticCurveTo(-W * .55, TOP + 16, -W * .5, BOT - 6); gg.lineTo(-W * .6, BOT - 6); gg.quadraticCurveTo(-W * .66, TOP + 16, -W * .88, TOP + 13); gg.closePath(); }, '#5c0800');
+    fill(g, gg => { gg.moveTo(W * .82, TOP + 12); gg.quadraticCurveTo(W * .55, TOP + 16, W * .5, BOT - 6); gg.lineTo(W * .6, BOT - 6); gg.quadraticCurveTo(W * .66, TOP + 16, W * .88, TOP + 13); gg.closePath(); }, '#5c0800');
+    g.restore();
     // أفرول
-    const bw = side ? 9 : 10.4;
-    paint(g, gg => {
-      gg.moveTo(-bw, bot + 1);
-      gg.lineTo(bw, bot + 1);
-      gg.lineTo(bw + .3, -45.6);
-      gg.quadraticCurveTo(0, -43, -bw - .3, -45.6);
+    const BW = side ? 9.2 : 10.2;
+    const bib = gg => {
+      gg.moveTo(-BW, BOT + 1.4);
+      gg.lineTo(BW, BOT + 1.4);
+      gg.lineTo(BW + .4, -52.6);
+      gg.bezierCurveTo(BW * .5, -50.4, -BW * .5, -50.4, -BW - .4, -52.6);
       gg.closePath();
-    }, P.denimT, P.denimB, -bw, -46, bw, bot,
-      { lx: -bw * .42, ly: -42, lr: 9, la: .45, sx: bw * .55, sy: bot - 2, sr: 9, sa: .24 });
-    // حمالات
-    if (!side) {
-      paint(g, gg => rrect(gg, -bw * .66 - 1.7, -55.2, 3.4, 10.4, 1.6), P.denimT, P.denimB, -3, -55, 3, -45, {});
-      paint(g, gg => rrect(gg, bw * .66 - 1.7, -55.2, 3.4, 10.4, 1.6), P.denimT, P.denimB, -3, -54, 3, -44, {});
-      paint(g, gg => ell(gg, -bw * .66, -44.6, 1.9, 1.9), P.gold, P.goldB, -2, -45, 2, -41, { lx: -.8, ly: -44, lr: 1.8, la: .6 });
-      paint(g, gg => ell(gg, bw * .66, -44.6, 1.9, 1.9), P.gold, P.goldB, -2, -45, 2, -41, { lx: -.8, ly: -44, lr: 1.8, la: .6 });
-    } else {
-      paint(g, gg => rrect(gg, -2.4, -55, 3.2, 10.2, 1.6), P.denimT, P.denimB, -3, -54, 3, -44, {});
-    }
+    };
+    gradFill(g, bib, [[0, C.denHi], [.38, C.den], [1, C.denSh]], -BW, -53, BW, BOT);
+    soft(g, bib, BW * .72, BOT - 8, BW * .9, 'rgba(4,26,86,A)', .55);
+    soft(g, bib, -BW * .55, -48, BW * .8, 'rgba(200,245,255,A)', .45);
+    // كرمشات الأفرول
+    g.save(); g.globalAlpha = .3;
+    fill(g, gg => { gg.moveTo(-BW * .5, -47); gg.quadraticCurveTo(-BW * .2, -42, -BW * .34, BOT); gg.lineTo(-BW * .12, BOT); gg.quadraticCurveTo(0, -42, -BW * .28, -47); gg.closePath(); }, '#062a72');
+    g.restore();
     // جيب الصدر
-    g.save(); g.globalAlpha = .20;
-    paint(g, gg => rrect(gg, -4, -42.8, 8, 4.6, 1.4), '#ffffff', 'rgba(255,255,255,0)', 0, -43, 0, -38, {});
-    g.restore();
-    // ياقة القميص
     if (!side) {
-      paint(g, gg => { gg.moveTo(-4.2, top - .2); gg.lineTo(0, top + 3.4); gg.lineTo(4.2, top - .2); gg.closePath(); },
-        '#f6c9b4', '#c9906f', -4, top - 1, 4, top + 4, {});
-    }
-  }
-
-  /* ---------- الراس ---------- */
-  const HCY = -68, HRX = 12.1, HRY = 12.9;
-  function headShape(g) {
-    // ودان
-    paint(g, gg => ell(gg, -HRX + .2, HCY + 2.4, 2.6, 3.4), P.skinT, P.skinB, -3, HCY, -3, HCY + 6, { lx: -1, ly: HCY + 1, lr: 2.4, la: .5 });
-    paint(g, gg => ell(gg, HRX - .2, HCY + 2.4, 2.6, 3.4), P.skinT, P.skinB, 3, HCY, 3, HCY + 6, { lx: 1, ly: HCY + 1, lr: 2.4, la: .5 });
-    // الوش
-    paint(g, gg => ell(gg, 0, HCY, HRX, HRY), P.skinT, P.skinB, -HRX, HCY, HRX, HCY + HRY,
-      { lx: -4.6, ly: HCY - 4.4, lr: 11, la: .6, sx: 5, sy: HCY + 8, sr: 11, sa: .22 });
-    // ظل حافة القبعة على الجبهة
-    g.save(); g.globalAlpha = .16;
-    paint(g, gg => { gg.ellipse(0, HCY - 6.6, HRX * .92, 5.4, 0, 0, Math.PI); }, '#4a2c5e', 'rgba(74,44,94,0)', 0, HCY - 12, 0, HCY - 1, {});
-    g.restore();
-    // خدود
-    dot(g, -6.6, HCY + 4.4, 3.4, 2.2, '#ef8b62', .28);
-    dot(g, 6.6, HCY + 4.4, 3.4, 2.2, '#ef8b62', .28);
-    // ذقن
-    dot(g, 0, HCY + 10.6, 4.6, 2, '#b8794a', .15);
-  }
-  function headBack(g) {
-    paint(g, gg => ell(gg, 0, HCY, HRX - .4, HRY - .4), P.hairT, P.hairB, -HRX, HCY, HRX, HCY + HRY,
-      { lx: -4.4, ly: HCY - 4, lr: 9, la: .45, sx: 4.6, sy: HCY + 7, sr: 9, sa: .2 });
-  }
-  function eye(g, x, y) {
-    paint(g, gg => ell(gg, x, y, 2.7, 2.9), '#ffffff', '#e9e3d6', x, y - 3, x, y + 3, {});
-    g.fillStyle = P.dark; ell(g, x + .25, y + .45, 1.35, 1.7); g.fill();
-    g.fillStyle = '#ffffff'; ell(g, x - .4, y - .65, .6, .7); g.fill();
-  }
-  function face(g, dir) {
-    const ey = HCY - 1.2, ex = 4.7;
-    if (dir === 'df') {
-      eye(g, -ex, ey); eye(g, ex, ey);
-      // حواجب
-      paint(g, gg => rrect(gg, -ex - 2.2, ey - 5.4, 4.4, 1.7, .85), P.hairT, P.hairB, 0, ey - 6, 0, ey - 3, {});
-      paint(g, gg => rrect(gg, ex - 2.2, ey - 5.4, 4.4, 1.7, .85), P.hairT, P.hairB, 0, ey - 6, 0, ey - 3, {});
-      // مناخير
-      paint(g, gg => ell(gg, 0, HCY + 2.4, 2.2, 1.9), '#ffd8ad', '#cf9160', 0, HCY, 0, HCY + 5,
-        { lx: -.8, ly: HCY + .4, lr: 1.8, la: .5 });
-      // شنب — كبير وواضح
-      paint(g, gg => {
-        gg.moveTo(-6.8, HCY + 6.2);
-        gg.bezierCurveTo(-6.6, HCY + 4.4, -3.2, HCY + 3.8, -.6, HCY + 5.2);
-        gg.bezierCurveTo(1.2, HCY + 4.6, 3.2, HCY + 4.4, 4.6, HCY + 5.2);
-        gg.bezierCurveTo(6.2, HCY + 4.4, 6.6, HCY + 4.6, 6.8, HCY + 6.2);
-        gg.bezierCurveTo(6.4, HCY + 8.2, 2.6, HCY + 8.8, 0, HCY + 7.6);
-        gg.bezierCurveTo(-2.6, HCY + 8.8, -6.4, HCY + 8.2, -6.8, HCY + 6.2);
-      }, P.hairT, P.hairB, -6, HCY + 4, 6, HCY + 9,
-        { lx: -2.4, ly: HCY + 4, lr: 5, la: .35 });
-      // ابتسامة
-      g.save(); g.globalAlpha = .45; g.strokeStyle = '#9c5a44'; g.lineWidth = 1.2; g.lineCap = 'round';
-      g.beginPath(); g.arc(0, HCY + 8.6, 3.2, .55, Math.PI - .55); g.stroke(); g.restore();
-    } else if (dir === 'dr' || dir === 'dl') {
-      const s = dir === 'dr' ? 1 : -1;
-      g.save(); g.scale(s, 1);
-      eye(g, 5.6, ey);
-      paint(g, gg => rrect(gg, 3.2, ey - 5.2, 4.2, 1.6, .8), P.hairT, P.hairB, 0, ey - 6, 0, ey - 3, {});
-      paint(g, gg => ell(gg, 10.8, HCY + 2.2, 2.4, 2.0), '#ffd8ad', '#cf9160', 0, HCY, 0, HCY + 5, {});
-      paint(g, gg => {
-        gg.moveTo(2.8, HCY + 5.4);
-        gg.bezierCurveTo(7, HCY + 4, 11, HCY + 4.6, 11.4, HCY + 6.4);
-        gg.bezierCurveTo(8, HCY + 8.6, 4.6, HCY + 8, 2.6, HCY + 7);
-      }, P.hairT, P.hairB, 3, HCY + 2, 11, HCY + 9, { lx: 6, ly: HCY + 4, lr: 4, la: .3 });
+      g.save(); g.globalAlpha = .45;
+      fill(g, gg => { gg.moveTo(-5.4, -46.6); gg.lineTo(5.4, -46.6); gg.lineTo(5, -40.4); gg.quadraticCurveTo(0, -39.4, -5, -40.4); gg.closePath(); }, '#3fb8ff');
       g.restore();
+      g.save(); g.globalAlpha = .35; g.strokeStyle = '#062a72'; g.lineWidth = .9;
+      g.beginPath(); g.moveTo(-5.4, -46.6); g.lineTo(5.4, -46.6); g.stroke(); g.restore();
+    }
+    // ظل تحت حافة الأفرول عند الوسط
+    g.save(); g.globalAlpha = .35;
+    fill(g, gg => { gg.moveTo(-BW, -38.6); gg.quadraticCurveTo(0, -36.6, BW, -38.6); gg.lineTo(BW, -37.4); gg.quadraticCurveTo(0, -35.4, -BW, -37.4); gg.closePath(); }, '#04164a');
+    g.restore();
+    // حمالات
+    const stW = 4.2;
+    if (!side) {
+      for (const sx of [-1, 1]) {
+        const x0 = sx * BW * .62, x1 = sx * (BW * .74);
+        const strap = gg => {
+          gg.moveTo(x0 - stW / 2, -51.6);
+          gg.lineTo(x1 - stW / 2 + (sx > 0 ? .6 : -.6), -63.4);
+          gg.lineTo(x1 + stW / 2 + (sx > 0 ? .6 : -.6), -63.4);
+          gg.lineTo(x0 + stW / 2, -51.6);
+          gg.closePath();
+        };
+        gradFill(g, strap, [[0, C.denHi], [.5, C.den], [1, C.denSh]], x0, -63, x1, -51);
+        // إبزيم
+        fill(g, gg => rr(gg, x0 - 1.9, -51.4, 3.8, 2.6, .7), '#e8b83a');
+        fill(g, gg => rr(gg, x0 - 1.4, -50.9, 2.8, 1.5, .5), '#8a6410');
+      }
+    } else {
+      fill(g, gg => { gg.moveTo(-2.6, -51.6); gg.lineTo(-3.6, -63); gg.lineTo(.4, -63); gg.lineTo(1.2, -51.6); gg.closePath(); }, C.den);
     }
   }
-  function hat(g) {
-    const cy = -81.6;
-    // شعر
-    paint(g, gg => {
-      gg.moveTo(-12.4, cy + 6.6);
-      gg.bezierCurveTo(-13.6, cy - 2.6, -7.8, cy - 6.2, 0, cy - 6);
-      gg.bezierCurveTo(7.8, cy - 6.2, 13.6, cy - 2.6, 12.4, cy + 6.6);
-      gg.bezierCurveTo(7.6, cy + 3.4, -7.6, cy + 3.4, -12.4, cy + 6.6);
-    }, P.hairT, P.hairB, -12, cy - 7, 12, cy + 7, { lx: -5, ly: cy - 3, lr: 7, la: .4 });
-    // تاج
-    paint(g, gg => {
-      gg.moveTo(-9.8, cy + 2.4);
-      gg.bezierCurveTo(-9.4, cy - 9.4, -6, cy - 13.4, 0, cy - 13.4);
-      gg.bezierCurveTo(6, cy - 13.4, 9.4, cy - 9.4, 9.8, cy + 2.4);
-      gg.closePath();
-    }, P.hatT, P.hatB, -10, cy - 13, 10, cy + 3,
-      { lx: -4, ly: cy - 9, lr: 8, la: .6, sx: 5, sy: cy + 1, sr: 8, sa: .24 });
-    // شريط
-    paint(g, gg => {
-      gg.moveTo(-9.7, cy - .4);
-      gg.bezierCurveTo(-5.6, cy - 2.8, 5.6, cy - 2.8, 9.7, cy - .4);
-      gg.lineTo(9.5, cy + 2.4);
-      gg.bezierCurveTo(5.6, cy + .4, -5.6, cy + .4, -9.5, cy + 2.4);
-      gg.closePath();
-    }, P.bandT, P.bandB, -9, cy - 3, 9, cy + 3, {});
-    // الحافة
-    paint(g, gg => ell(gg, 0, cy + 5.0, 19.6, 6.2),
-      P.hatT, P.hatB, -20, cy - 2, 20, cy + 12,
-      { lx: -7, ly: cy + 1.6, lr: 12, la: .65, sx: 8, sy: cy + 9, sr: 11, sa: .26 });
-    // سماكة الحافة
-    g.save(); g.globalAlpha = .5;
-    paint(g, gg => { gg.ellipse(0, cy + 5.4, 19.6, 6.2, 0, 0, Math.PI); },
-      'rgba(166,110,16,.85)', 'rgba(166,110,16,0)', 0, cy + 5, 0, cy + 13, {});
+
+  // الراس
+  const HCY = -77.2, HRX = 13.0, HRY = 14.2;
+  function head(g) {
+    // ودان
+    for (const sx of [-1, 1]) {
+      const ear = gg => ell(gg, sx * (HRX - .6), HCY + 2.6, 3.1, 4.2);
+      gradFill(g, ear, [[0, C.skinHi], [.6, C.skinMid], [1, C.skinSh]], sx * 8, HCY - 2, sx * 16, HCY + 7);
+      soft(g, ear, sx * (HRX - 1.4), HCY + 2.4, 3.4, 'rgba(150,80,35,A)', .45);
+    }
+    // الوش
+    const face = gg => ell(gg, 0, HCY, HRX, HRY);
+    gradFill(g, face, [[0, C.skinHi], [.42, C.skin], [1, C.skinMid]], -HRX, HCY - HRY, HRX, HCY + HRY);
+    soft(g, face, HRX * .72, HCY + 5, HRX, 'rgba(150,80,35,A)', .5);
+    soft(g, face, -HRX * .5, HCY - 3, HRX * .8, 'rgba(255,240,220,A)', .5);
+    // ظل تحت القبعة
+    soft(g, face, 0, HCY - HRY * .62, HRX * 1.05, 'rgba(120,70,30,A)', .22);
+    // خدود
+    g.save(); g.globalAlpha = .30;
+    fill(g, gg => ell(gg, -6.4, HCY + 4.6, 3.4, 2.3), '#f08a5e');
+    fill(g, gg => ell(gg, 6.4, HCY + 4.6, 3.4, 2.3), '#f08a5e');
     g.restore();
-    dot(g, -6.8, cy + 2.2, 6.4, 1.8, P.hatHi, .35, -.06);
   }
 
-  /* ---------- الرسم ---------- */
+  function faceFront(g) {
+    const ey = HCY - 1.8, ex = 5.1;
+    for (const sx of [-1, 1]) {
+      // عين
+      fill(g, gg => ell(gg, sx * ex, ey, 2.7, 3.1), '#fffdf6');
+      fill(g, gg => ell(gg, sx * ex + .3, ey + .5, 1.55, 1.95), C.eye);
+      fill(g, gg => ell(gg, sx * ex - .3, ey - .7, .7, .8), '#ffffff');
+      // حاجب
+      fill(g, gg => { gg.moveTo(sx * ex - 2.6, ey - 4.6); gg.quadraticCurveTo(sx * ex, ey - 6.2, sx * ex + 2.6, ey - 4.4); gg.lineTo(sx * ex + 2.6, ey - 3.4); gg.quadraticCurveTo(sx * ex, ey - 5, sx * ex - 2.6, ey - 3.6); gg.closePath(); }, C.hair);
+    }
+    // مناخير
+    const nose = gg => {
+      gg.moveTo(-1.2, HCY + .6);
+      gg.bezierCurveTo(-2.4, HCY + 3.2, -1.6, HCY + 4.6, 0, HCY + 4.8);
+      gg.bezierCurveTo(1.8, HCY + 4.6, 2.4, HCY + 3, 1.4, HCY + .6);
+      gg.closePath();
+    };
+    gradFill(g, nose, [[0, '#ffe0b8'], [1, '#dc9a68']], -2, HCY, 2, HCY + 5);
+    soft(g, nose, 0, HCY + 4.4, 2.6, 'rgba(140,70,30,A)', .5);
+    // شنب
+    const mus = gg => {
+      gg.moveTo(-6.6, HCY + 5.4);
+      gg.bezierCurveTo(-6.8, HCY + 3.4, -3.2, HCY + 2.8, -.5, HCY + 4.4);
+      gg.bezierCurveTo(1.3, HCY + 3.8, 3.2, HCY + 3.6, 4.6, HCY + 4.4);
+      gg.bezierCurveTo(6.4, HCY + 3.8, 6.8, HCY + 4.2, 6.6, HCY + 5.6);
+      gg.bezierCurveTo(5.9, HCY + 7.8, 2.6, HCY + 8.4, 0, HCY + 7.2);
+      gg.bezierCurveTo(-2.6, HCY + 8.4, -5.9, HCY + 7.8, -6.6, HCY + 5.4);
+      gg.closePath();
+    };
+    gradFill(g, mus, [[0, C.musHi], [.5, C.mus], [1, C.musSh]], 0, HCY + 2, 0, HCY + 9);
+    soft(g, mus, -2, HCY + 4.6, 4.4, 'rgba(255,210,170,A)', .35);
+    // بق
+    g.save(); g.globalAlpha = .55;
+    fill(g, gg => { gg.moveTo(-2.4, HCY + 8.6); gg.quadraticCurveTo(0, HCY + 10.4, 2.4, HCY + 8.6); gg.quadraticCurveTo(0, HCY + 9.6, -2.4, HCY + 8.6); gg.closePath(); }, '#8d4a2e');
+    g.restore();
+  }
+
+  function hat(g) {
+    const BYY = -90.8;
+    // شعر تحت القبعة
+    const hair = gg => {
+      gg.moveTo(-12.6, BYY + 7.6);
+      gg.bezierCurveTo(-13.4, BYY - 2.6, -7.8, BYY - 6, 0, BYY - 5.8);
+      gg.bezierCurveTo(7.8, BYY - 6, 13.4, BYY - 2.6, 12.6, BYY + 7.6);
+      gg.bezierCurveTo(7.6, BYY + 4.2, -7.6, BYY + 4.2, -12.6, BYY + 7.6);
+      gg.closePath();
+    };
+    gradFill(g, hair, [[0, C.hairHi], [.5, C.hair], [1, C.hairSh]], -12, BYY - 6, 12, BYY + 8);
+    // التاج
+    const crown = gg => {
+      gg.moveTo(-9.6, BYY + 2.2);
+      gg.bezierCurveTo(-10.2, BYY - 7.6, -6.4, BYY - 11.6, 0, BYY - 11.6);
+      gg.bezierCurveTo(6.4, BYY - 11.6, 10.2, BYY - 7.6, 9.4, BYY + 2.2);
+      gg.closePath();
+    };
+    gradFill(g, crown, [[0, C.hatHi], [.34, C.hat], [1, C.hatMid]], -9, BYY - 13, 9, BYY + 2);
+    soft(g, crown, 7.6, BYY - 2, 7.4, 'rgba(190,90,10,A)', .55);
+    soft(g, crown, -3.6, BYY - 8, 6, 'rgba(255,255,220,A)', .5);
+    // شريط
+    const band = gg => {
+      gg.moveTo(-9.6, BYY - .6);
+      gg.bezierCurveTo(-5, BYY - 3, 5, BYY - 3, 9.6, BYY - .6);
+      gg.lineTo(9.4, BYY + 2.4);
+      gg.bezierCurveTo(5, BYY + .6, -5, BYY + .6, -9.4, BYY + 2.4);
+      gg.closePath();
+    };
+    gradFill(g, band, [[0, '#c9701f'], [1, C.bandSh]], 0, BYY - 3, 0, BYY + 3);
+    // الحافة
+    const brim = gg => {
+      gg.moveTo(-19.4, BYY + 5.4);
+      gg.bezierCurveTo(-17, BYY + 1.8, -9, BYY + .2, 0, BYY + .2);
+      gg.bezierCurveTo(9, BYY + .2, 17, BYY + 1.8, 19.4, BYY + 5.4);
+      gg.bezierCurveTo(17.4, BYY + 9.8, 9.4, BYY + 11.8, 0, BYY + 11.8);
+      gg.bezierCurveTo(-9.4, BYY + 11.8, -17.4, BYY + 9.8, -19.4, BYY + 5.4);
+      gg.closePath();
+    };
+    gradFill(g, brim, [[0, C.hatHi], [.3, C.hat], [.72, C.hatMid], [1, C.hatSh]], -20, BYY - 1, 20, BYY + 13);
+    soft(g, brim, 10, BYY + 9, 13, 'rgba(190,90,10,A)', .6);
+    soft(g, brim, -8, BYY + 3.4, 11, 'rgba(255,255,220,A)', .55);
+    // سماكة الحافة الأمامية
+    fill(g, gg => {
+      gg.moveTo(-19.4, BYY + 5.4);
+      gg.bezierCurveTo(-17.4, BYY + 9.8, -9.4, BYY + 11.8, 0, BYY + 11.8);
+      gg.bezierCurveTo(9.4, BYY + 11.8, 17.4, BYY + 9.8, 19.4, BYY + 5.4);
+      gg.bezierCurveTo(16.4, BYY + 8, 8.6, BYY + 9.2, 0, BYY + 9.2);
+      gg.bezierCurveTo(-8.6, BYY + 9.2, -16.4, BYY + 8, -19.4, BYY + 5.4);
+      gg.closePath();
+    }, 'rgba(200,120,20,.55)');
+    // لمعة على الحافة
+    fill(g, gg => ell(gg, -7.6, BYY + 3.2, 5.8, 1.6, -.16), 'rgba(255,252,214,.6)');
+  }
+
+  /* ================= التجميع ================= */
   function paintChar(g, dir, ph, walk) {
     const t = ph / 8 * Math.PI * 2;
     const s = walk ? Math.sin(t) : 0;
-    const bob = walk ? -Math.abs(Math.cos(t)) * 1.4 : 0;
-    const legA = s * .40, legB = -s * .40;
-    const armA = -s * .38, armB = s * .38;
+    const bob = walk ? -Math.abs(Math.cos(t)) * 1.6 : 0;
+    const legA = s * .34, legB = -s * .34;
+    const armA = -s * .30, armB = s * .30;
 
     g.save(); g.translate(0, bob);
-
     if (dir === 'df' || dir === 'db') {
       const back = dir === 'db';
-      // رجل ورا
-      dot(g, 0, -26, 1.5, 8, '#12306c', .35);
-      g.save(); g.translate(-5.6, -33.5); g.globalAlpha = .95; leg(g, legB, true); g.restore();
-      // رجل قدام
-      g.save(); g.translate(5.6, -33.5); leg(g, legA, false); g.restore();
-
-      if (back) {
-        g.save(); g.translate(-12.0, -52.4); arm(g, armA - .08, true); g.restore();
-        g.save(); g.translate(12.0, -52.4); arm(g, armB + .08, true); g.restore();
-        torso(g, false);
-        headBack(g); hat(g);
-      } else {
-        g.save(); g.translate(-12.0, -52.4); arm(g, armA - .10, false); g.restore();
-        g.save(); g.translate(12.0, -52.4); arm(g, armB + .10, false); g.restore();
-        torso(g, false);
-        headShape(g); face(g, dir); hat(g);
-      }
-    } else {
-      g.save();
-      if (dir === 'dl') g.scale(-1, 1);
-      g.save(); g.translate(-2.4, -33.5); g.globalAlpha = .93; leg(g, legB * .78, true); g.restore();
-      g.save(); g.translate(2.2, -33.5); leg(g, legA * .78, false); g.restore();
-      g.save(); g.translate(-3.6, -51.4); g.globalAlpha = .92; arm(g, -armB * .85, true); g.restore();
-      torso(g, true);
-      g.save(); g.translate(4.4, -51.4); arm(g, armA * 1.05 + .06, false); g.restore();
-      g.save(); g.translate(1.4, 0);
-      headShape(g); face(g, dir); hat(g);
+      // ظل بين الرجلين
+      g.save(); g.globalAlpha = .45;
+      fill(g, gg => { gg.moveTo(-1.6, -34); gg.quadraticCurveTo(0, -24, -1.2, -13); gg.lineTo(1.2, -13); gg.quadraticCurveTo(0, -24, 1.6, -34); gg.closePath(); }, '#062a72');
       g.restore();
+      // رجلين
+      g.save(); g.translate(-5.4, -34); g.globalAlpha = .97; leg(g, legB, true); g.restore();
+      boot(g, -5.4 + Math.sin(legB) * 23, 0, false);
+      g.save(); g.translate(5.4, -34); leg(g, legA, false); g.restore();
+      boot(g, 5.4 + Math.sin(legA) * 23, 0, false);
+      // الدراعات
+      torso(g, false);
+      g.save(); g.translate(-13.4, -60.2); arm(g, armA - .14, back); g.restore();
+      g.save(); g.translate(13.4, -60.2); arm(g, armB + .14, back); g.restore();
+      if (back) { headBack(g); hatBack(g); }
+      else { head(g); faceFront(g); hat(g); }
+    } else {
+      g.save(); if (dir === 'dl') g.scale(-1, 1);
+      g.save(); g.translate(-1.6, -34); g.globalAlpha = .95; leg(g, legB * .7, true); g.restore();
+      boot(g, -1.6 + Math.sin(legB * .7) * 23, 0, true);
+      g.save(); g.translate(1.8, -34); leg(g, legA * .7, false); g.restore();
+      boot(g, 1.8 + Math.sin(legA * .7) * 23, 0, true);
+      g.save(); g.translate(-3.4, -59); g.globalAlpha = .93; arm(g, -armB * .8, true); g.restore();
+      torso(g, true);
+      g.save(); g.translate(4.6, -59); arm(g, armA * 1.05 + .06, false); g.restore();
+      g.save(); g.translate(1.2, 0); head(g); faceSide(g, dir); hat(g); g.restore();
       g.restore();
     }
     g.restore();
   }
 
-  /* ---------- كاش ---------- */
+  function headBack(g) {
+    const hb = gg => ell(gg, 0, HCY, HRX - .5, HRY - .5);
+    gradFill(g, hb, [[0, C.hairHi], [.45, C.hair], [1, C.hairSh]], -HRX, HCY - 14, HRX, HCY + 14);
+    soft(g, hb, 4, HCY + 4, 10, 'rgba(20,10,0,A)', .45);
+    soft(g, hb, -4, HCY - 5, 8, 'rgba(140,100,50,A)', .4);
+  }
+  function hatBack(g) {
+    hat(g);
+  }
+  function faceSide(g, dir) {
+    const s = dir === 'dr' ? 1 : -1;
+    g.save(); g.scale(s, 1);
+    const ey = HCY - 1.4;
+    fill(g, gg => ell(gg, 6.0, ey, 2.4, 2.8), '#fffdf6');
+    fill(g, gg => ell(gg, 6.3, ey + .5, 1.4, 1.8), C.eye);
+    fill(g, gg => ell(gg, 5.7, ey - .7, .65, .75), '#ffffff');
+    fill(g, gg => { gg.moveTo(3.4, ey - 4.4); gg.quadraticCurveTo(6, ey - 6, 8.6, ey - 4.2); gg.lineTo(8.6, ey - 3.2); gg.quadraticCurveTo(6, ey - 4.8, 3.4, ey - 3.4); gg.closePath(); }, C.hair);
+    const nose = gg => {
+      gg.moveTo(10.2, HCY - .6);
+      gg.bezierCurveTo(12.4, HCY + 1.6, 12.4, HCY + 4.2, 10.4, HCY + 4.8);
+      gg.bezierCurveTo(9.6, HCY + 3.4, 9.4, HCY + 1.4, 10.2, HCY - .6);
+      gg.closePath();
+    };
+    gradFill(g, nose, [[0, '#ffe0b8'], [1, '#d8955f']], 9, HCY, 13, HCY + 5);
+    const mus = gg => {
+      gg.moveTo(3.4, HCY + 5.2);
+      gg.bezierCurveTo(7, HCY + 3.6, 11.6, HCY + 4, 12.4, HCY + 6);
+      gg.bezierCurveTo(10.4, HCY + 8.4, 6, HCY + 8.4, 3.2, HCY + 7);
+      gg.closePath();
+    };
+    gradFill(g, mus, [[0, C.musHi], [.5, C.mus], [1, C.musSh]], 3, HCY + 3, 12, HCY + 8);
+    g.restore();
+  }
+
+  /* ================= كاش ================= */
   const SPR = {};
-  const LW = 108, LH = 128, BX = 54, BY = 116, SS = 2;
+  const LW = 108, LH = 128, BX = 54, BY = 116;
   function sprite(dir, ph, walk) {
     const key = dir + (walk ? 'w' + ph : 'i');
     if (SPR[key]) return SPR[key];
     const c = document.createElement('canvas');
-    c.width = LW * SS; c.height = LH * SS;
+    c.width = LW * S; c.height = LH * S;
     const g = c.getContext('2d');
-    g.setTransform(SS, 0, 0, SS, 0, 0);
+    g.setTransform(S, 0, 0, S, 0, 0);
     g.translate(BX, BY);
+    g.lineJoin = 'round';
     try { paintChar(g, dir, ph, walk); } catch (e) { }
-    SPR[key] = c;
-    return c;
+    const d = document.createElement('canvas');
+    d.width = LW; d.height = LH;
+    const dg = d.getContext('2d');
+    dg.imageSmoothingEnabled = true; dg.imageSmoothingQuality = 'high';
+    dg.drawImage(c, 0, 0, LW * S, LH * S, 0, 0, LW, LH);
+    SPR[key] = d;
+    return d;
   }
 
   function drawFarmerHQ(x, y) {
