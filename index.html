@@ -1261,11 +1261,12 @@ function plantAt(i, cid) {
 }
 function harvestAt(i, bulk) {
   const p = S.plots[i], c = CROP[p.crop], [tx, ty] = plotXY(i), [wx, wy] = iso(tx + .5, ty + .5);
+  if (window.siloFull && siloFull()) { if (!bulk) toast('الصومعة مليانة — بيع شوية محصول الأول'); return false; }
   S.barn[c.id] = (S.barn[c.id] || 0) + 1; p.crop = null; S.stats.harvested++; snd('coin');
   addXp(c.xp, bulk ? undefined : wx, wy - 50); burst(wx, wy, 8, ['#ffd23a', '#fff6a0', '#7ccf3a']); dirty = true; hud();
 }
 function harvestAll() {
-  let n = 0; S.plots.forEach((p, i) => { if (p.open && p.crop && pStage(p) === 3) { harvestAt(i, true); n++; } });
+  let n = 0; S.plots.forEach((p, i) => { if (p.open && p.crop && pStage(p) === 3) { if (harvestAt(i, true) !== false) n++; } });
   if (n) toast('حصدت ' + n + ' محصول، اتخزنوا في المخزن');
 }
 function collectAnimals() { S.animals.forEach((a, k) => animalCollect(k, true)); }
@@ -3141,5 +3142,6 @@ function pushYards(L) {
 })();
 
 </script>
+<script src="features.js"></script>
 </body>
 </html>
