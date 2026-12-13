@@ -23,7 +23,7 @@
   function path(pts, fill, stroke, lw) { poly(ctx, pts, fill, stroke, lw); }
   function curve(pts, fill, stroke, lw) {
     ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 1; i < pts.length; i += 3) ctx.bezierCurveTo(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], pts[i + 2][0], pts[i + 2][1]);
+    for (let i = 1; i + 2 < pts.length; i += 3) ctx.bezierCurveTo(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], pts[i + 2][0], pts[i + 2][1]);
     ctx.closePath();
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
@@ -188,7 +188,7 @@
   function headSide(cx, cy, back) {
     rr(cx - 2, cy + 6.2, 4.4, 5.6, 2, gr(cx - 2, cy + 6, cx + 2, cy + 12, [[0, C.skinMid], [1, C.skinDark]]), C.skinLine, .7);
     // وش جانبي: أنف لقدام (يمين)
-    curve([[cx - 6.4, cy - 4], [cx - 6.8, cy + 1], [cx - 5, cy + 7], [cx - 1, cy + 8.6], [cx + 2.4, cy + 7.6], [cx + 5.4, cy + 5], [cx + 6.6, cy + 1], [cx + 5, cy + 1.6], [cx + 4.6, cy - .4], [cx + 3.4, cy - 1], [cx + 2.6, cy - 2.4], [cx - 1.6, cy - 8.4], [cx - 6, cy - 6], [cx - 6.4, cy - 4]], gr(cx - 6, cy - 8, cx + 6, cy + 9, [[0, '#ffdcbb'], [.6, C.skin], [1, C.skinMid]]), C.skinLine, .9);
+    curve([[cx - 6.4, cy - 4], [cx - 6.8, cy + 1], [cx - 5, cy + 7], [cx - 1, cy + 8.6], [cx + 2.4, cy + 7.6], [cx + 5.4, cy + 5], [cx + 6.6, cy + 1], [cx + 5, cy + 1.6], [cx + 4.6, cy - .4], [cx + 3.4, cy - 1], [cx + 2.6, cy - 2.4], [cx - 1.6, cy - 8.4], [cx - 6, cy - 6]], gr(cx - 6, cy - 8, cx + 6, cy + 9, [[0, '#ffdcbb'], [.6, C.skin], [1, C.skinMid]]), C.skinLine, .9);
     // مناخير
     curve([[cx + 5.2, cy + .6], [cx + 7.6, cy + 1.4], [cx + 7.4, cy + 3.2], [cx + 5.4, cy + 3.4], [cx + 5, cy + 3.2], [cx + 5, cy + 2.4], [cx + 5.2, cy + .6]], C.skinMid, C.skinLine, .7);
     // عين واحدة + حاجب
