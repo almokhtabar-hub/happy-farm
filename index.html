@@ -1475,7 +1475,6 @@ function collectJob(bi, quiet) {
 function collectBuildings() { S.builds.forEach((b, i) => { if (b.id !== 'house') collectJob(i, true); }); }
 function openBuilding(bi) {
   const b = S.builds[bi], d = bDef(b);
-  if (b && b.id === 'store' && window.openStore) { window.openStore(); return; }
   const dg = dlg(d.name, '<div class="body list"></div>');
   const body = dg.querySelector('.body');
   const row = (cvEl, html, btn) => { const it = document.createElement('div'); it.className = 'it'; cvEl.style.cssText = 'width:46px;height:44px;flex:0 0 46px'; it.appendChild(cvEl); const t = document.createElement('div'); t.innerHTML = html; it.appendChild(t); if (btn) it.appendChild(btn); body.appendChild(it); };
@@ -1607,9 +1606,21 @@ $('#farmname').onclick = () => { const n = prompt('اسم المزرعة', S.nam
 
 /* ---------- input ---------- */
 const ptrs = new Map(); let dragged = false, pinch0 = 0, pinchS = 1, tapStart = null;
+let plantDrag = false, plantWarned = 0;
+function plotIdxAtScreen(sx, sy) { const w = s2w(sx, sy), t = w2t(w[0], w[1]), tx = Math.floor(t[0]), ty = Math.floor(t[1]); return S.plots.findIndex((q, j) => { if (!q.open) return false; const c = plotXY(j); return c[0] === tx && c[1] === ty; }); }
+function dragPlant(sx, sy) {
+  if (!S.hand || placing || modalOpen()) return false;
+  const i = plotIdxAtScreen(sx, sy); if (i < 0) return false;
+  const p = S.plots[i]; if (!p || p.crop) return false;
+  const c = CROP[S.hand]; if (!c) return false;
+  if (S.level < c.lvl) { if (!plantWarned) { plantWarned = 1; toast('محتاج ليفل ' + c.lvl + ' للبذرة دي'); } return false; }
+  if (S.coins < c.cost) { if (!plantWarned) { plantWarned = 1; toast('العملات مش كفاية'); } return false; }
+  plantAt(i, S.hand); return true;
+}
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (ptrs.size === 1) { dragged = false; tapStart = { x: e.clientX, y: e.clientY, t: performance.now() }; }
+  if (ptrs.size === 1) { dragged = false; tapStart = { x: e.clientX, y: e.clientY, t: performance.now() };
+    if (dragPlant(e.clientX - cv.getBoundingClientRect().left, e.clientY - cv.getBoundingClientRect().top)) { plantDrag = true; dragged = true; } }
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); pinchS = cam.s; dragged = true; }
 });
 cv.addEventListener('pointermove', e => {
@@ -1617,10 +1628,12 @@ cv.addEventListener('pointermove', e => {
   if (moveA >= 0) { const rc = cv.getBoundingClientRect(); moveAnimalTo(moveA, e.clientX - rc.left, e.clientY - rc.top); return; }
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; cam.s = pinchS * Math.hypot(a.x - b.x, a.y - b.y) / pinch0; clampCam(); return; }
+  if (plantDrag) { dragPlant(e.clientX - cv.getBoundingClientRect().left, e.clientY - cv.getBoundingClientRect().top); return; }
   if (!dragged && tapStart && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 7) dragged = true;
   if (dragged) { cam.x -= dx / cam.s; cam.y -= dy / cam.s; clampCam(); hideTip(); }
 });
 cv.addEventListener('pointerup', e => {
+  plantDrag = false; plantWarned = 0;
   const had = ptrs.delete(e.pointerId);
   if (had && !dragged && ptrs.size === 0 && tapStart) tap(e.clientX - cv.getBoundingClientRect().left, e.clientY - cv.getBoundingClientRect().top);
   if (!ptrs.size) tapStart = null;
@@ -2656,11 +2669,10 @@ if ('serviceWorker' in navigator) { /* intentionally none: always fresh */ }
 })();
 
 /* ===== storage yards: mill, bakery, house ===== */
-const YARD_IDS = { house: 1, mill: 1, bakery: 1, store: 1 };
+const YARD_IDS = { house: 1, mill: 1, bakery: 1 };
 function yardRectFor(id, x, y, dir) {
   if (id === 'house') { const m = { dl: [x, y + 2, x + 2, y + 4], dr: [x + 2, y, x + 4, y + 2], ul: [x - 2, y, x, y + 2], ur: [x, y - 2, x + 2, y] }; return m[dir || 'dl'] || m.dl; }
   if (id === 'mill' || id === 'bakery') return [x, y + 2, x + 2, y + 3];
-  if (id === 'store') return [x, y + 2, x + 2, y + 4];
   return null;
 }
 function yardRect(b) { return b.yard === 0 ? null : yardRectFor(b.id, b.x, b.y, b.dir); }
@@ -2848,12 +2860,12 @@ function crate() { }
 function pushYards(L) {
   S.builds.forEach(b => {
     const r = yardRect(b); if (!r) return; const key = (r[0] + r[2]) / 2 + (r[1] + r[3]) / 2 + .2;
-    if (b.id === 'store') {
+    if (b.id === 'house') {
       const [gx, gy] = iso((r[0] + r[2]) / 2, (r[1] + r[3]) / 2 + .1);
       L.push([key, () => drawGranary(gx, gy)]);
       return;
     }
-    const bd = bDef(b), rc = bd && bd.recipes; if (!rc || !b.job) return; const rec = recOf(b), ready = bReady(b);
+    const rc = bDef(b).recipes; if (!b.job) return; const rec = recOf(b), ready = bReady(b);
     const [x1, y1] = iso(r[0] + .5, r[1] + .5), [x2, y2] = iso(r[0] + 1.5, r[1] + .5);
     if (!ready) { const k = Object.keys(rec.in)[0]; L.push([key, () => { cell(x1, y1 + 2, k, rec.in[k]); }]); }
     else { const k = Object.keys(rec.out)[0]; L.push([key, () => { cell(x2, y2 + 2, k, rec.out[k]); }]); }
