@@ -1,4 +1,4 @@
-/* MZ build 78i 2026-12-14T17:03Z */
+/* MZ build 78j 2026-12-14T18:05Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -7099,13 +7099,19 @@
         try{
           if(/cow|bull|calf/i.test(String(n))){
             var m=c2.getTransform?c2.getTransform():{a:1,b:0,c:0,d:1,e:0,f:0};
-            var hh=w*1.6*(252/300);
-            var DX=-14, DY=-20;
-            var p=px(m,cx+DX,by-hh+DY);
-            var p2=px(m,cx+w*1.6+DX,by+4+DY);
-            var box={x:(p.x+p2.x)/2,y:(p.y+p2.y)/2,w:Math.abs(p2.x-p.x),h:Math.abs(p2.y-p.y)};
+            var key2=(/bull/i.test(String(n))?'bull':'cow');
+            var dr=window.__mzCowDraw&&window.__mzCowDraw[key2];
+            var box=null;
+            if(dr){ var m2=c2.getTransform?c2.getTransform():{a:1,b:0,c:0,d:1,e:0,f:0};
+              var q1=px(m2,dr.x-dr.w/2,dr.y-dr.h/2), q2=px(m2,dr.x+dr.w/2,dr.y+dr.h/2);
+              box={x:(q1.x+q2.x)/2,y:(q1.y+q2.y)/2,w:Math.abs(q2.x-q1.x),h:Math.abs(q2.y-q1.y)};
+            } else {
+              var hh=w*1.6*(252/300);
+              var p=px(m,cx,by-hh), p2=px(m,cx+w*1.6,by+4);
+              box={x:(p.x+p2.x)/2,y:(p.y+p2.y)/2,w:Math.abs(p2.x-p.x),h:Math.abs(p2.y-p.y)};
+            }
             window.__mzCowBox=window.__mzCowBox||{};
-            window.__mzCowBox[/bull/i.test(String(n))?'bull':'cow']=box;
+            window.__mzCowBox[key2]=box;
           }
         }catch(e){window.__mzErr89=String(e&&e.message||e);}
         try{
@@ -7218,28 +7224,30 @@
           var ph=phase(key);
           var img=ph.down?B:A;
           var ww=w*1.6, hh=ww*img.naturalHeight/img.naturalWidth;
-          var dx=-14,dy=-20;
+          /* stand the animal in the middle of its pen, never on the fence */
+          var dx=0,dy=-6;
           try{
             if(ref){
               var pen=penOf(ref);
               if(pen){
-                var k=Math.abs(iso(1,0)[0]-iso(0,0)[0]);
-                var tx=pen.x+pen.w-0.75, ty=pen.y+0.8;
-                var ddx=(tx-ref.x)-(ty-ref.y), ddy=((tx-ref.x)+(ty-ref.y))*0.5;
-                dx=ddx*k*ph.mv*0.85; dy=ddy*k*ph.mv*0.85;
+                var pc=iso(pen.x+pen.w/2, pen.y+pen.h/2);
+                dx=pc[0]-cx; dy=pc[1]-by-6;
               }
             }
           }catch(e){window.__mzErr88b=String(e&&e.message||e);}
-          rects[key]={x:cx+dx,y:by-hh+dy,w:ww,h:hh};
+          var ex=40*ph.mv, ey=8*ph.mv;
+          var fx=cx+dx+ex, fy=by+dy+ey;
+          window.__mzCowDraw=window.__mzCowDraw||{};
+          window.__mzCowDraw[key]={x:fx, y:fy-hh/2-2, w:ww, h:hh};
+          rects[key]={x:fx,y:fy-hh,w:ww,h:hh};
           try{
-            c2.save();c2.translate(cx+dx,by+dy);
+            c2.save();c2.translate(fx,fy);
             if(ph.face<0)c2.scale(-1,1);
             if(ph.down){ c2.rotate(2.5*Math.PI/180); }
             c2.drawImage(img,-ww/2,-hh-2+(ph.down?Math.sin(Date.now()/110)*1.8:0),ww,hh);
             c2.restore();
           }catch(e){window.__mzErr88=String(e&&e.message||e);}
-          try{ if(ref){ var pn=penOf(ref); if(pn){ var kk=Math.abs(iso(1,0)[0]-iso(0,0)[0]); var tx2=pn.x+pn.w-0.75,ty2=pn.y+0.8;
-            drawTrough(c2,cx+((tx2-ref.x)-(ty2-ref.y))*kk, by+(((tx2-ref.x)+(ty2-ref.y))*0.5)*kk+3, ww*0.5); } } }catch(e){}
+          try{ drawTrough(c2, fx+ww*0.52, fy+6, ww*0.5); }catch(e){}
           drawFloats(c2);
           return;
         }
