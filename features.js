@@ -1,4 +1,4 @@
-/* MZ build 68b 2026-12-14T10:20Z */
+/* MZ build 69a 2026-12-14T11:05Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6169,4 +6169,42 @@
   try{ window.dirty=true; }catch(e){}
   try{ frame(performance.now()); }catch(e){}
   return 'ok69';
+})();
+/* stage70: motion pass — crops sway, animals idle and bob, chickens hop-walk */
+(function(){
+  if(window.__mzStage70) return 'already';
+  if(typeof window.imgC!=='function'||typeof window.imgB!=='function') return 'nohooks';
+  var _imgC=window.imgC, _imgB=window.imgB;
+  function now2(){ return performance.now()/1000; }
+  window.imgC=function(n,cx,cy,w,fy){
+    var i=IMGS[n]; if(!i||!i.naturalWidth){ return; }
+    var h=w*i.naturalHeight/i.naturalWidth;
+    var t=now2();
+    var s=Math.sin(t*1.5+cx*0.05+cy*0.021);
+    var ang=s*0.02;
+    var sc=1+0.006*Math.sin(t*2.1+cx*0.08);
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(ang); ctx.scale(sc,sc);
+    ctx.drawImage(i,-w/2,-fy*h,w,h);
+    ctx.restore();
+  };
+  window.imgB=function(n,cx,by,w){
+    var i=IMGS[n]; if(!i||!i.naturalWidth) return;
+    var animal=(n==='cow'||n.indexOf('a_')===0);
+    if(!animal){ return _imgB(n,cx,by,w); }
+    var h=w*i.naturalHeight/i.naturalWidth, t=now2();
+    var seed=cx*0.13+by*0.07;
+    var hen=(n.indexOf('hen')>=0||n.indexOf('chick')>=0);
+    var hop=Math.max(0,Math.sin(t*(hen?2.9:1.9)+seed));
+    var sway=Math.sin(t*(hen?1.7:0.9)+seed);
+    var dx=sway*w*(hen?0.09:0.035);
+    var dy=-hop*w*(hen?0.05:0.02);
+    var br=1+0.014*Math.sin(t*1.6+seed);
+    ctx.save(); ctx.translate(cx+dx,by+dy); ctx.scale(1,br);
+    ctx.drawImage(i,-w/2,-h,w,h);
+    ctx.restore();
+  };
+  window.__mzStage70=1;
+  try{ window.dirty=true; }catch(e){}
+  try{ frame(performance.now()); }catch(e){}
+  return 'ok70';
 })();
