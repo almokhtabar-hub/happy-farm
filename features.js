@@ -1,4 +1,4 @@
-/* MZ build 70a 2026-12-14T11:11Z */
+/* MZ build 71a 2026-12-14T11:16Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -3687,7 +3687,7 @@
             d.mess.style.width=r.w+'px'; d.mess.style.height=r.h+'px';
             d.mess.style.opacity=String(Math.min(0.92,(f-0.45)/0.55));
             d.btn.style.display='flex';
-            d.btn.style.left=Math.round(r.x+8)+'px'; d.btn.style.top=Math.round(r.y-6)+'px';
+            var _bx=Math.round(r.x+8),_by=Math.round(r.y-6);try{var _bb=document.getElementById('bubbles');if(_bb&&LAYER){var _LR=LAYER.getBoundingClientRect(),_BR=_bb.getBoundingClientRect();if(_BR.width>4){var _l=_BR.left-_LR.left,_t=_BR.top-_LR.top,_r2=_BR.right-_LR.left,_b2=_BR.bottom-_LR.top;if(_bx<_r2+4&&_bx+68>_l-4&&_by<_b2+4&&_by+26>_t-4){_by=Math.round(_b2+8);}}}}catch(_e){}d.btn.style.left=_bx+'px'; d.btn.style.top=_by+'px';
             for(var k=0;k<d.flies.length;k++){
               var fl=d.flies[k]; fl.style.display='block';
               fl.style.left=Math.round(r.x+r.w*(0.25+0.25*k))+'px';
