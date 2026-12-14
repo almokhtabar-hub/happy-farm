@@ -1,4 +1,4 @@
-/* MZ build 72e 2026-12-14T14:21Z */
+/* MZ build 73a 2026-12-14T14:29Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6446,4 +6446,78 @@
   paint(); setTimeout(paint,300); setTimeout(paint,1200); setTimeout(paint,2500);
   window.__mzStage75=1;
   return 'ok75';
+})();
+
+;
+/* stage76: repainted cow sprite (bigger, detailed) */
+(function(){
+  if(window.__mzStage76) return 'already';
+  function mkCow(){
+    var W=220,H=150,c=document.createElement('canvas'); c.width=W; c.height=H; var g=c.getContext('2d');
+    g.lineJoin='round'; g.lineCap='round';
+    var OUT='#5b3a1d';
+    function fillPath(pts,col,stroke,lw){ g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); for(var i=1;i<pts.length;i++) g.lineTo(pts[i][0],pts[i][1]); g.closePath(); g.fillStyle=col; g.fill(); if(stroke){ g.strokeStyle=stroke; g.lineWidth=lw||2; g.stroke(); } }
+    function ell(x,y,rx,ry,col,stroke,lw){ g.beginPath(); g.ellipse(x,y,rx,ry,0,0,7); g.fillStyle=col; g.fill(); if(stroke){ g.strokeStyle=stroke; g.lineWidth=lw||2; g.stroke(); } }
+    // shadow
+    g.globalAlpha=.22; ell(115,142,78,10,'#2a1a08'); g.globalAlpha=1;
+    // legs
+    var legs=[[70,112],[96,112],[140,112],[162,112]];
+    legs.forEach(function(p,i){
+      var x=p[0],y=p[1];
+      fillPath([[x-9,y],[x+9,y],[x+8,y+26],[x-8,y+26]], i%2? '#8a5a30':'#9c6a3c', OUT,2);
+      fillPath([[x-8,y+20],[x+8,y+20],[x+8,y+27],[x-8,y+27]],'#3f2a14',OUT,1.6);
+    });
+    // tail
+    g.beginPath(); g.moveTo(46,74); g.quadraticCurveTo(24,84,28,112); g.strokeStyle='#8a5a30'; g.lineWidth=6; g.stroke();
+    ell(29,116,7,9,'#4a2f16',OUT,1.6);
+    // body
+    ell(108,88,62,40,'#a9713f',OUT,2.6);
+    // white patches
+    g.save(); g.beginPath(); g.ellipse(108,88,60,38,0,0,7); g.clip();
+    ell(84,74,22,15,'#f6efe3');
+    ell(132,102,26,16,'#f6efe3');
+    ell(150,66,14,11,'#f6efe3');
+    g.restore();
+    // belly shade
+    g.globalAlpha=.18; ell(108,112,52,16,'#3a2410'); g.globalAlpha=1;
+    // neck + head
+    ell(168,80,34,31,'#a9713f',OUT,2.6);
+    // muzzle
+    ell(190,94,20,15,'#f0b1ae',OUT,2.2);
+    ell(185,92,3.2,4.2,'#8a4a48');
+    ell(197,92,3.2,4.2,'#8a4a48');
+    // eyes
+    ell(160,70,9,10,'#ffffff',OUT,1.8);
+    ell(179,68,8.5,9.5,'#ffffff',OUT,1.8);
+    ell(162,71,4.6,5.2,'#241408');
+    ell(181,69,4.4,5,'#241408');
+    ell(163.5,69,1.7,1.9,'#ffffff');
+    ell(182.5,67,1.6,1.8,'#ffffff');
+    // brows / friendly
+    g.strokeStyle='#5b3a1d'; g.lineWidth=2;
+    g.beginPath(); g.moveTo(152,58); g.quadraticCurveTo(160,54,168,58); g.stroke();
+    g.beginPath(); g.moveTo(173,56); g.quadraticCurveTo(180,53,187,57); g.stroke();
+    // ears (floppy)
+    g.save(); g.translate(146,74); g.rotate(-0.5); ell(0,0,15,9,'#8f5c33',OUT,2.2); g.restore();
+    g.save(); g.translate(192,58); g.rotate(0.55); ell(0,0,14,8,'#8f5c33',OUT,2.2); g.restore();
+    // horns
+    g.beginPath(); g.moveTo(154,50); g.quadraticCurveTo(150,36,160,34); g.strokeStyle='#e8dcc0'; g.lineWidth=6; g.stroke();
+    g.beginPath(); g.moveTo(186,46); g.quadraticCurveTo(192,33,200,38); g.strokeStyle='#e8dcc0'; g.lineWidth=6; g.stroke();
+    // forehead tuft
+    ell(168,50,10,7,'#8f5c33',OUT,1.6);
+    var im=new Image(); im.src=c.toDataURL('image/png'); return im;
+  }
+  function paint(){
+    try{
+      if(typeof IMGS!=='undefined'&&IMGS){ if(!window.__mzCowImg) window.__mzCowImg=mkCow(); if(IMGS.cow!==window.__mzCowImg) IMGS.cow=window.__mzCowImg; }
+      if(typeof window.imgB==='function'&&!window.imgB.__mz){
+        var o=window.imgB;
+        var wf=function(n,cx,by,w){ if(n==='cow') w=w*1.55; return o.call(this,n,cx,by,w); };
+        wf.__mz=1; window.imgB=wf;
+      }
+    }catch(e){ window.__mzErr4=String(e&&e.message||e); }
+  }
+  paint(); setTimeout(paint,400); setTimeout(paint,1500); setTimeout(paint,3000);
+  window.__mzStage76=1;
+  return 'ok76';
 })();
