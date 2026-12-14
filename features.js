@@ -2774,7 +2774,7 @@
   }
   function makeBad(i){
     var p=S.plots[i];
-    if(!p||!p.crop||p.bad||p.dead) return;
+    if(!p||!p.open||!p.crop||p.bad||p.dead) return;
     var keys=['dry','weed','bug'];
     var k=keys[Math.floor(Math.random()*keys.length)];
     p.bad=k; p.badT=Date.now(); p.badSince=0;
@@ -2790,7 +2790,7 @@
   function killPlot(i){
     var p=S.plots[i];
     if(!p) return;
-    p.dead=1; p.crop=p.crop||null;
+    p.dead=1; p.deadCrop=p.crop||null; p.crop=null; p.t=0;
     p.bad=null; p.neglect=0;
     try{ toast('المحصول ذبل ومات — ازرع من جديد'); }catch(e){}
     try{ save(); }catch(e){}
@@ -2832,7 +2832,7 @@
       });
       if(idx<0) return false;
       var p=S.plots[idx];
-      if(p.dead){ p.dead=0; p.crop=null; p.bad=null; p.t=0; try{ toast('شلت البقايا — القطعة فاضية'); }catch(e){} try{ dirty=true; save(); }catch(e){} return true; }
+      if(p.dead){ p.dead=0; p.deadCrop=null; p.crop=null; p.bad=null; p.t=0; try{ toast('شلت البقايا — القطعة فاضية'); }catch(e){} try{ dirty=true; save(); }catch(e){} return true; }
       if(!p.bad) return false;
       var kind=KINDS[p.bad]||KINDS.dry;
       clearBad(idx);
@@ -2903,7 +2903,8 @@
       var rect=L.getBoundingClientRect();
       (S.plots||[]).forEach(function(p,i){
         var b=badge(i);
-        if(!p.open||(!p.bad&&!p.dead)||!p.crop){ b.style.display='none'; return; }
+        if(!p.open||(!p.bad&&!p.dead)){ b.style.display='none'; return; }
+        if(!p.dead && !p.crop){ b.style.display='none'; return; }
         var c=plotXY(i), w=iso(c[0]+0.5,c[1]+0.5);
         var sx=(w[0]-cam.x)*cam.s+W/2, sy=(w[1]-cam.y)*cam.s+H/2;
         b.style.display='block';
