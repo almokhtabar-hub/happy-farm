@@ -2623,3 +2623,49 @@
   try{ document.addEventListener('click', function(){ setTimeout(apply,120); setTimeout(apply,400); }, true); }catch(e){}
   return 'fit21';
 })();
+
+;
+
+/* stage 22: universal card fit — shrink then shorten, never truncate with dots */
+(function(){
+  if(window.__mzFit22) return 'already';
+  window.__mzFit22=1;
+  function fits(el){ return el.scrollWidth <= el.clientWidth + 1; }
+  function fit(el){
+    if(!el || el.children.length) return;
+    var txt=(el.textContent||'').trim();
+    if(!txt) return;
+    if(txt.indexOf('عملة كل')>0){ el.textContent=txt.replace(' عملة كل ',' · كل '); txt=(el.textContent||'').trim(); }
+    var fs=parseFloat(getComputedStyle(el).fontSize)||11;
+    while(!fits(el) && fs>8){ fs-=0.5; el.style.fontSize=fs+'px'; }
+    var guard=0;
+    while(!fits(el) && guard<6){
+      var parts=(el.textContent||'').trim().split(/\s+/);
+      if(parts.length<=2) break;
+      parts.pop();
+      el.textContent=parts.join(' ');
+      guard++;
+    }
+  }
+  function apply(){
+    [].slice.call(document.querySelectorAll('.card h4, .card p, .card span, .card i, .card b')).forEach(function(el){
+      if(!el.getBoundingClientRect().width) return;
+      var cs=getComputedStyle(el);
+      if((cs.textOverflow==='ellipsis'||cs.overflow==='hidden') && !fits(el)) fit(el);
+      else if(!fits(el)) fit(el);
+    });
+  }
+  window.__mzFit22=apply;
+  apply();
+  setTimeout(apply, 350);
+  setTimeout(apply, 900);
+  try{
+    if(window.openMarket && !window.__mzFitWrap22){
+      window.__mzFitWrap22=1;
+      var om=window.openMarket;
+      window.openMarket=function(){ var r=om.apply(this,arguments); setTimeout(apply,80); setTimeout(apply,500); return r; };
+    }
+  }catch(e){}
+  try{ document.addEventListener('click', function(){ setTimeout(apply,150); setTimeout(apply,600); }, true); }catch(e){}
+  return 'fit22';
+})();
