@@ -2972,7 +2972,7 @@
     var crack=[[[.2,.18],[.34,.4],[.3,.62]],[[.5,.12],[.56,.34],[.46,.5]],[[.68,.3],[.78,.5],[.72,.74]],[[.38,.66],[.5,.8]]];
     g.strokeStyle='rgba(68,42,16,.92)'; g.lineCap='round'; g.lineJoin='round';
     for(var i=0;i<crack.length;i++){
-      g.lineWidth=Math.max(1.3,d.w*0.024);
+      g.lineWidth=Math.max(1.6,d.w*0.042);
       g.beginPath();
       for(var k=0;k<crack[i].length;k++){
         var p=at(q,crack[i][k][0],crack[i][k][1]);
@@ -2988,7 +2988,7 @@
     }
     g.restore();
     var c=at(q,0.8,0.2);
-    var rr=Math.max(2.8,d.w*0.062);
+    var rr=Math.max(3,d.w*0.11);
     g.save(); g.translate(c[0],c[1]);
     g.beginPath();
     g.moveTo(0,-rr*2.1);
@@ -3006,12 +3006,12 @@
     var d=dims(q);
     g.save(); qpath(g,q); g.clip();
     var bc=at(q,0.5,0.74);
-    g.beginPath(); g.ellipse(bc[0],bc[1],d.w*0.2,d.h*0.09,0,0,7);
+    g.beginPath(); g.ellipse(bc[0],bc[1],d.w*0.3,d.h*0.13,0,0,7);
     g.fillStyle='rgba(40,60,20,.2)'; g.fill();
     var leaves=[[.4,.7,-0.95],[.5,.74,-0.15],[.6,.7,0.75],[.45,.6,-0.55],[.56,.58,0.4]];
     for(var i=0;i<leaves.length;i++){
       var p=at(q,leaves[i][0],leaves[i][1]);
-      var L=d.w*0.135, Wd=d.w*0.048;
+      var L=d.w*0.3, Wd=d.w*0.105;
       g.save(); g.translate(p[0],p[1]); g.rotate(leaves[i][2]);
       g.beginPath();
       g.moveTo(0,L*0.55);
@@ -3028,11 +3028,11 @@
     }
     for(var k=0;k<4;k++){
       var b=at(q,0.34+k*0.11,0.78);
-      var hh=d.h*(0.34+((k*17)%3)*0.06);
+      var hh=d.h*(0.72+((k*17)%3)*0.1);
       var sway=(k-1.5)*d.w*0.02+Math.sin(t/900+k)*d.w*0.015;
       g.beginPath(); g.moveTo(b[0],b[1]);
       g.quadraticCurveTo(b[0]+sway*0.6,b[1]-hh*0.6,b[0]+sway,b[1]-hh);
-      g.strokeStyle=k%2?'#3f7a17':'#2d5c0e'; g.lineWidth=Math.max(1.4,d.w*0.026); g.lineCap='round'; g.stroke();
+      g.strokeStyle=k%2?'#3f7a17':'#2d5c0e'; g.lineWidth=Math.max(2,d.w*0.05); g.lineCap='round'; g.stroke();
     }
     g.restore();
   }
@@ -3042,7 +3042,7 @@
     for(var i=0;i<spots.length;i++){
       var c=at(q,spots[i][0],spots[i][1]);
       var wob=Math.sin(t/800+i*2)*d.w*0.012;
-      var bl=d.w*0.088, bw=d.w*0.048;
+      var bl=d.w*0.185, bw=d.w*0.1;
       g.save(); g.translate(c[0]+wob,c[1]); g.rotate(spots[i][2]);
       g.fillStyle='rgba(20,12,6,.28)';
       g.beginPath(); g.ellipse(bl*0.25,bw*1.1,bl*0.9,bw*0.5,0,0,7); g.fill();
