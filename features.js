@@ -1,4 +1,4 @@
-/* MZ build 72b 2026-12-14T14:15Z */
+/* MZ build 72c 2026-12-14T14:17Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6336,4 +6336,109 @@
   addEventListener('resize',function(){ setTimeout(kick,60); });
   window.__mzStage74=1;
   return 'ok74';
+})();
+
+;
+/* stage75: thin fences + repainted windmill */
+(function(){
+  if(window.__mzStage75) return 'already';
+  function mkMill(){
+    var W=124,H=160,c=document.createElement('canvas'); c.width=W; c.height=H; var g=c.getContext('2d');
+    var cx=W/2, base=H-10;
+    g.save();
+    g.fillStyle='rgba(40,30,10,.22)'; g.beginPath(); g.ellipse(cx, base+2, 34, 9, 0, 0, 7); g.fill();
+    // body (tapered tower)
+    var bt=base, tt=base-84, bw=24, tw=16;
+    var grd=g.createLinearGradient(cx-bw,0,cx+bw,0);
+    grd.addColorStop(0,'#ffffff'); grd.addColorStop(.55,'#f2ece0'); grd.addColorStop(1,'#cfc6b2');
+    g.beginPath(); g.moveTo(cx-bw,bt); g.lineTo(cx-tw,tt); g.lineTo(cx+tw,tt); g.lineTo(cx+bw,bt); g.closePath();
+    g.fillStyle=grd; g.fill(); g.strokeStyle='rgba(90,74,50,.55)'; g.lineWidth=1.6; g.stroke();
+    // base skirt
+    g.fillStyle='#e3dccb'; g.beginPath(); g.ellipse(cx,bt, bw+3, 7, 0, 0, 7); g.fill(); g.strokeStyle='rgba(90,74,50,.45)'; g.lineWidth=1.4; g.stroke();
+    // gallery
+    g.fillStyle='#b98d54'; g.fillRect(cx-tw-6, tt+26, (tw+6)*2, 4);
+    g.strokeStyle='rgba(80,54,20,.6)'; g.lineWidth=1; g.strokeRect(cx-tw-6, tt+26, (tw+6)*2, 4);
+    // door
+    g.fillStyle='#8a6a3a'; g.beginPath(); g.moveTo(cx-5,bt); g.lineTo(cx-5,bt-14); g.quadraticCurveTo(cx,bt-20,cx+5,bt-14); g.lineTo(cx+5,bt); g.closePath(); g.fill();
+    g.strokeStyle='rgba(70,45,15,.7)'; g.lineWidth=1; g.stroke();
+    // cap
+    g.beginPath(); g.moveTo(cx-tw-3,tt+2); g.quadraticCurveTo(cx, tt-24, cx+tw+3, tt+2); g.closePath();
+    var cg=g.createLinearGradient(0,tt-20,0,tt+2); cg.addColorStop(0,'#e05a4a'); cg.addColorStop(1,'#a8332a');
+    g.fillStyle=cg; g.fill(); g.strokeStyle='rgba(90,20,14,.6)'; g.lineWidth=1.4; g.stroke();
+    // sails
+    var hx=cx, hy=tt-8;
+    g.save(); g.translate(hx,hy);
+    for(var i=0;i<4;i++){
+      g.save(); g.rotate(i*Math.PI/2 + 0.35);
+      g.fillStyle='#f7f3e6'; g.strokeStyle='rgba(90,74,50,.75)'; g.lineWidth=1.2;
+      g.beginPath(); g.rect(2,-44,11,46); g.fill(); g.stroke();
+      g.strokeStyle='rgba(90,74,50,.5)'; g.lineWidth=.9;
+      for(var k=-40;k<2;k+=4.5){ g.beginPath(); g.moveTo(2,k); g.lineTo(13,k+3); g.stroke(); }
+      g.beginPath(); g.moveTo(7.5,-44); g.lineTo(7.5,2); g.stroke();
+      g.restore();
+    }
+    g.fillStyle='#8a5a2a'; g.beginPath(); g.arc(0,0,3.4,0,7); g.fill();
+    g.restore();
+    g.restore();
+    var im=new Image(); im.src=c.toDataURL('image/png'); return im;
+  }
+  function guardCtx(){
+    try{
+      var cv=document.getElementById('cv'); if(!cv) return;
+      var ctx=cv.getContext('2d');
+      if(!ctx||ctx.__mzGuard) return;
+      var proto=Object.getPrototypeOf(ctx);
+      var fs=Object.getOwnPropertyDescriptor(proto,'fillStyle'), ss=Object.getOwnPropertyDescriptor(proto,'strokeStyle');
+      var kill={'rgba(255,255,230,.16)':1,'rgba(255,255,230,.5)':1,'rgba(10,50,16,.2)':1};
+      if(fs&&fs.set&&!ctx.__mzPat){
+        var pat=ctx.createPattern((function(){var c=document.createElement('canvas');c.width=c.height=8;var g=c.getContext('2d');g.fillStyle='#6CB915';g.fillRect(0,0,8,8);return c;})(),'repeat');
+        Object.defineProperty(ctx,'fillStyle',{configurable:true,
+          get:function(){return fs.get.call(this);},
+          set:function(v){
+            var isP=false; try{ isP=!!(v&&typeof v==='object'&&v.constructor&&String(v.constructor.name)==='CanvasPattern'); }catch(e){}
+            if(isP){ fs.set.call(this,pat); return; }
+            if(typeof v==='string'){ var kk=v.replace(/\s+/g,'').toLowerCase(); if(kill[kk]){ fs.set.call(this,'rgba(0,0,0,0)'); return; } if(kk==='#e2d1a0'){ fs.set.call(this,'#a8895e'); return; } }
+            fs.set.call(this,v);
+          }});
+        ctx.__mzPat=1;
+      }
+      if(ss&&ss.set){
+        Object.defineProperty(ctx,'strokeStyle',{configurable:true,
+          get:function(){return ss.get.call(this);},
+          set:function(v){ if(typeof v==='string'&&kill[v.replace(/\s+/g,'')]){ ss.set.call(this,'rgba(0,0,0,0)'); return; } ss.set.call(this,v); }});
+      }
+      ctx.__mzGuard=1;
+    }catch(e){ window.__mzErr3=String(e&&e.message||e); }
+  }
+  function paint(){
+    try{
+      guardCtx();
+      var st2=document.getElementById('mz-css2');
+      if(!st2){ st2=document.createElement('style'); st2.id='mz-css2';
+        st2.textContent='.mzp-mess{filter:brightness(.55) saturate(.45) !important;opacity:.4 !important}';
+        document.head.appendChild(st2); }
+      if(typeof IMGS!=='undefined'&&IMGS&&!window.__mzMill){ IMGS.windmill=mkMill(); window.__mzMill=1; }
+      if(typeof window.fenceRun==='function'&&!window.fenceRun.__mz){
+        window.fenceRun=function(g,a,b,n,post,rail,hgt){
+          hgt=hgt||12;
+          var pts=[],i; for(i=0;i<=n;i++) pts.push([a[0]+(b[0]-a[0])*i/n, a[1]+(b[1]-a[1])*i/n]);
+          g.save(); g.lineCap='round';
+          for(var li=0;li<2;li++){ var lvl=li?0.8:0.4;
+            g.beginPath(); for(i=0;i<pts.length;i++){ var p=pts[i]; if(i)g.lineTo(p[0],p[1]-hgt*lvl); else g.moveTo(p[0],p[1]-hgt*lvl); }
+            g.strokeStyle='rgba(60,30,10,.42)'; g.lineWidth=2.2; g.stroke();
+            g.strokeStyle=rail; g.lineWidth=1.4; g.stroke();
+          }
+          for(i=0;i<pts.length;i++){ var q=pts[i];
+            g.fillStyle='rgba(60,30,10,.5)'; g.fillRect(q[0]-1.15,q[1]-hgt-1,2.3,hgt+1);
+            g.fillStyle=post; g.fillRect(q[0]-0.95,q[1]-hgt-0.6,1.7,hgt+0.6);
+          }
+          g.restore();
+        };
+        window.fenceRun.__mz=1;
+      }
+    }catch(e){ window.__mzErr2=String(e&&e.message||e); }
+  }
+  paint(); setTimeout(paint,300); setTimeout(paint,1200); setTimeout(paint,2500);
+  window.__mzStage75=1;
+  return 'ok75';
 })();
