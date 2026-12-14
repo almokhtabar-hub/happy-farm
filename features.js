@@ -1,4 +1,4 @@
-/* MZ build 73c 2026-12-14T14:33Z */
+/* MZ build 74a 2026-12-14T14:40Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6589,7 +6589,7 @@
       if(typeof IMGS!=='undefined'&&IMGS){ if(!window.__mzCow2) window.__mzCow2=mkCow(); if(IMGS.cow!==window.__mzCow2) IMGS.cow=window.__mzCow2; }
       if(typeof window.imgB==='function'&&!window.imgB.__mz2){
         var o=window.imgB;
-        var wf=function(n,cx,by,w){ if(n==='cow') w=w*2.0; return o.call(this,n,cx,by,w); };
+        var wf=function(n,cx,by,w){ if(n==='cow') w=w; return o.call(this,n,cx,by,w); };
         wf.__mz2=1; window.imgB=wf;
       }
     }catch(e){ window.__mzErr5=String(e&&e.message||e); }
@@ -6597,4 +6597,25 @@
   paint(); setTimeout(paint,400); setTimeout(paint,1500); setTimeout(paint,3000);
   window.__mzStage77=1;
   return 'ok77';
+})();
+
+/* stage78: cow scale via imgB+imgC, target ~2.8x of base 43.5 */
+(function(){
+  if(window.__mzStage78) return 'already';
+  var F=2.8;
+  function wrap(name){
+    var o=window[name];
+    if(typeof o!=='function'||o.__mz78) return;
+    var wf=function(n,cx,by,w){ if(n==='cow'){ w=w*F; } return o.apply(this,arguments); };
+    wf.__mz78=1; window[name]=wf;
+  }
+  function paint(){
+    try{
+      if(typeof IMGS!=='undefined'&&IMGS&&window.__mzCow2&&IMGS.cow!==window.__mzCow2) IMGS.cow=window.__mzCow2;
+      wrap('imgB'); wrap('imgC');
+    }catch(e){ window.__mzErr8=String(e&&e.message||e); }
+  }
+  paint(); setTimeout(paint,500); setTimeout(paint,2000); setTimeout(paint,4000);
+  window.__mzStage78=1;
+  return 'ok78';
 })();
