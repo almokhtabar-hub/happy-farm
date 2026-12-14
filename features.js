@@ -2746,3 +2746,179 @@
   try{ document.addEventListener('click', function(){ setTimeout(fix,170); setTimeout(fix,650); }, true); }catch(e){}
   return 'land24';
 })();
+
+;
+
+/* stage 25: the tending loop — thirsty / weedy / infested plots, tools, paused growth, withering */
+(function(){
+  if(window.__mzTend25) return 'already';
+  window.__mzTend25=1;
+  var KINDS={
+    dry:{k:'dry', label:'عطشان', icon:'💧', act:'اسقي', xp:3, col:'#2f8fe0'},
+    weed:{k:'weed', label:'فيه عشب', icon:'🌿', act:'اشيل العشب', xp:3, col:'#4a8f22'},
+    bug:{k:'bug', label:'فيه حشرات', icon:'🐛', act:'ابيد الحشرات', xp:3, col:'#a3402a'}
+  };
+  var FIRST_MIN=30000, FIRST_MAX=55000, DEATH_MS=180000, TICK=1000;
+  var layer=null, badges={}, lastTick=Date.now();
+
+  function eligible(){
+    var out=[];
+    try{
+      (S.plots||[]).forEach(function(p,i){
+        if(!p.open||!p.crop||p.dead) return;
+        if(p.bad) return;
+        out.push(i);
+      });
+    }catch(e){}
+    return out;
+  }
+  function makeBad(i){
+    var p=S.plots[i];
+    if(!p||!p.crop||p.bad||p.dead) return;
+    var keys=['dry','weed','bug'];
+    var k=keys[Math.floor(Math.random()*keys.length)];
+    p.bad=k; p.badT=Date.now(); p.badSince=0;
+    try{ save(); }catch(e){}
+  }
+  function clearBad(i){
+    var p=S.plots[i];
+    if(!p) return;
+    p.neglect=(p.neglect||0)+(p.badSince||0);
+    p.bad=null; p.badT=0; p.badSince=0;
+    try{ save(); }catch(e){}
+  }
+  function killPlot(i){
+    var p=S.plots[i];
+    if(!p) return;
+    p.dead=1; p.crop=p.crop||null;
+    p.bad=null; p.neglect=0;
+    try{ toast('المحصول ذبل ومات — ازرع من جديد'); }catch(e){}
+    try{ save(); }catch(e){}
+  }
+
+  /* ---- tick: spawn states, pause growth, wither ---- */
+  function tick(){
+    var dt=Date.now()-lastTick; lastTick=Date.now();
+    if(dt<0||dt>60000) dt=TICK;
+    try{
+      (S.plots||[]).forEach(function(p,i){
+        if(!p.open||!p.crop||p.dead) return;
+        if(p.bad){
+          p.t=(p.t||0)+dt;               /* growth timer paused while neglected */
+          p.badSince=(p.badSince||0)+dt;
+          if(p.badSince>=DEATH_MS) killPlot(i);
+        }
+      });
+    }catch(e){}
+    var list=eligible();
+    if(list.length && Math.random()<0.14){
+      var i=list[Math.floor(Math.random()*list.length)];
+      var p=S.plots[i];
+      if(Date.now()-(p.t||0)>FIRST_MIN) makeBad(i);
+    }
+  }
+  setInterval(tick, TICK);
+
+  /* ---- tap on a bad/dead plot fixes it (contextual tool) ---- */
+  function tapFix(sx,sy){
+    try{
+      var w=s2w(sx,sy), t=w2t(w[0],w[1]);
+      var tx=Math.floor(t[0]), ty=Math.floor(t[1]);
+      var idx=-1;
+      (S.plots||[]).forEach(function(p,j){
+        if(idx>=0||!p.open) return;
+        var c=plotXY(j);
+        if(c[0]===tx&&c[1]===ty) idx=j;
+      });
+      if(idx<0) return false;
+      var p=S.plots[idx];
+      if(p.dead){ p.dead=0; p.crop=null; p.bad=null; p.t=0; try{ toast('شلت البقايا — القطعة فاضية'); }catch(e){} try{ dirty=true; save(); }catch(e){} return true; }
+      if(!p.bad) return false;
+      var kind=KINDS[p.bad]||KINDS.dry;
+      clearBad(idx);
+      try{ addXp(kind.xp); }catch(e){}
+      try{ toast(kind.act+' ✓ +'+kind.xp+' خبرة'); }catch(e){}
+      try{ dirty=true; }catch(e){}
+      return true;
+    }catch(e){ return false; }
+  }
+  document.addEventListener('pointerup', function(e){
+    try{
+      var el=e.target;
+      if(!el||el.tagName!=='CANVAS') return;
+      if(typeof placing!=='undefined'&&placing) return;
+      try{ if(typeof modalOpen==='function'&&modalOpen()) return; }catch(e2){}
+      var rc=el.getBoundingClientRect();
+      if(tapFix(e.clientX-rc.left, e.clientY-rc.top)){ e.stopPropagation(); }
+    }catch(err){}
+  }, true);
+
+  /* ---- harvest: dead = lost, neglected = one step less ---- */
+  try{
+    if(window.harvestAt && !window.__mzHarvWrap){
+      window.__mzHarvWrap=1;
+      var oh=window.harvestAt;
+      window.harvestAt=function(i){
+        var p=S.plots[i];
+        if(p&&p.dead){ try{ toast('المحصول ده مات — مش هتحصد حاجة'); }catch(e){} return; }
+        var crop=p?p.crop:null, neglect=p?(p.neglect||0):0;
+        var r=oh.apply(this,arguments);
+        if(p){ p.neglect=0; }
+        if(crop&&neglect>15000){
+          try{
+            if(S.barn&&S.barn[crop]>1){ S.barn[crop]-=1; try{ toast('حصاد ناقص — المحصول اتأخر'); }catch(e){} }
+          }catch(e){}
+        }
+        return r;
+      };
+    }
+  }catch(e){}
+
+  /* ---- overlay badges on the plots ---- */
+  function ensureLayer(){
+    if(layer&&document.body.contains(layer)) return layer;
+    var cv=document.querySelector('canvas');
+    if(!cv||!cv.parentNode) return null;
+    try{ if(getComputedStyle(cv.parentNode).position==='static') cv.parentNode.style.position='relative'; }catch(e){}
+    layer=document.createElement('div');
+    layer.id='mz-tend-layer';
+    layer.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden';
+    cv.parentNode.appendChild(layer);
+    return layer;
+  }
+  function badge(i){
+    if(badges[i]) return badges[i];
+    var d=document.createElement('div');
+    d.style.cssText='position:absolute;transform:translate(-50%,-100%);font-size:15px;line-height:1;'+
+      'background:rgba(255,255,255,.92);border:1.5px solid rgba(0,0,0,.25);border-radius:9px;'+
+      'padding:1px 3px;box-shadow:0 1px 3px rgba(0,0,0,.25);display:none';
+    ensureLayer().appendChild(d);
+    badges[i]=d;
+    return d;
+  }
+  function paint(){
+    var L=ensureLayer();
+    if(!L){ requestAnimationFrame(paint); return; }
+    try{
+      var rect=L.getBoundingClientRect();
+      (S.plots||[]).forEach(function(p,i){
+        var b=badge(i);
+        if(!p.open||(!p.bad&&!p.dead)||!p.crop){ b.style.display='none'; return; }
+        var c=plotXY(i), w=iso(c[0]+0.5,c[1]+0.5);
+        var sx=(w[0]-cam.x)*cam.s+W/2, sy=(w[1]-cam.y)*cam.s+H/2;
+        b.style.display='block';
+        b.style.left=sx+'px'; b.style.top=(sy-6)+'px';
+        if(p.dead){ b.textContent='🥀'; b.style.background='rgba(210,200,190,.95)'; b.style.borderColor='#6b4a2a'; }
+        else { var k=KINDS[p.bad]||KINDS.dry; b.textContent=k.icon; b.style.background='rgba(255,255,255,.95)'; b.style.borderColor=k.col; }
+      });
+    }catch(e){}
+    requestAnimationFrame(paint);
+  }
+  requestAnimationFrame(paint);
+
+  window.__mzTend={make:makeBad, clear:clearBad, kill:killPlot, kinds:KINDS, state:function(){
+    return (S.plots||[]).map(function(p,i){ return {i:i, crop:p.crop, bad:p.bad||null, dead:p.dead||0, since:p.badSince||0}; })
+      .filter(function(x){ return x.crop||x.dead; });
+  }};
+  return 'tend25';
+})();
