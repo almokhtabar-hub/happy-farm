@@ -1,4 +1,4 @@
-/* MZ build 76a 2026-12-14T15:03Z */
+/* MZ build 76b 2026-12-14T15:56Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6711,7 +6711,7 @@
 
 /* stage82: hand-traced cow from ref3 - grey body, big sleepy head, pink muzzle, two frames */
 (function(){
-  if(window.__mzStage82) return 'already';
+  if(window.__mzStage82b) return 'already';
   var F=2.4;
   function mkCow(down){
     var W=260,H=200,c=document.createElement('canvas');c.width=W;c.height=H;
@@ -6748,13 +6748,13 @@
     g.restore();
     leg(174,false);leg(72,false);
     // head group
-    var hx=178,hy=down?112:88;
+    var hx=down?172:178,hy=down?140:88;
     // neck
     g.beginPath();g.moveTo(138,70);g.lineTo(hx-16,hy-18);g.lineTo(hx-4,hy+24);g.lineTo(150,126);g.closePath();
     g.fillStyle=gr(140,70,150,126,'#cfcfc9','#adada7');g.fill();g.strokeStyle=OUT;g.lineWidth=2.2;g.stroke();
     g.save();
     g.translate(hx,hy);
-    g.rotate(down?0.42:-0.06);
+    g.rotate(down?0.62:-0.06);
     // ears (behind head)
     g.save();g.translate(-26,6);g.rotate(1.05);E(0,0,18,9,'#c6c6c0',OUT,1.9);g.restore();
     g.save();g.translate(26,-2);g.rotate(1.35);E(0,0,16,8,'#c6c6c0',OUT,1.9);g.restore();
@@ -6792,7 +6792,7 @@
       var cv=document.querySelector('#cv');if(!cv)return;
       var c2=cv.getContext('2d');
       var o=window.imgB;
-      if(typeof o!=='function'||o.__mz82)return;
+      if(typeof o!=='function'||o.__mz82b)return;
       var wf=function(n,cx,by,w){
         if(n==='cow'){
           var t=((Date.now()-T0)/1000)%16, down=(t>10&&t<14.5);
@@ -6800,16 +6800,16 @@
           if(!img||!img.naturalWidth)return;
           var bob=down?Math.sin((Date.now()-T0)/90)*1.2:0;
           var ww=w*F, hh=ww*img.naturalHeight/img.naturalWidth;
-          try{c2.drawImage(img,cx-ww/2,by-hh-2+bob,ww,hh);}catch(e){window.__mzErr82=String(e&&e.message||e);}
+          try{c2.drawImage(img,cx-ww/2,by-hh-2+bob,ww,hh);}catch(e){window.__mzErr82b=String(e&&e.message||e);}
           return;
         }
         return o.apply(this,arguments);
       };
       wf.__mz82=1;window.imgB=wf;
-    }catch(e){window.__mzErr82=String(e&&e.message||e);}
+    }catch(e){window.__mzErr82b=String(e&&e.message||e);}
   }
   try{ if(window.__mzCowRef) window.__mzCowRef.src=''; }catch(e){}
   setInterval(paint,400);paint();
-  window.__mzStage82=1;
+  window.__mzStage82b=1;window.__mzStage82=1;
   return 'ok82';
 })();
