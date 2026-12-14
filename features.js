@@ -2330,3 +2330,37 @@
   }catch(e){}
   return 'land16 '+LAND.length;
 })();
+
+;
+
+/* stage 17: land ladder via buyPlot wrapper (plotUnlockCost is a const, cannot be reassigned) */
+(function(){
+  if(window.__mzLand17) return 'already';
+  window.__mzLand17=1;
+  var LAND=[10000,20000,30000,50000,70000,90000,120000,150000,180000,230000,300000,500000];
+  try{
+    var ob=window.buyPlot;
+    if(typeof ob==='function'){
+      window.buyPlot=function(i){
+        try{
+          var k=0;
+          try{ k=S.plots.filter(function(p,j){ return p.open && !initiallyOpen(j); }).length; }catch(e){ k=-1; }
+          if(k>=0 && k<LAND.length){
+            var cost=LAND[k];
+            confirmBox('تشتري قطعة الأرض دي بـ '+fmt(cost)+' عملة؟','اشتري',function(){
+              if(S.coins<cost){ toast('العملات مش كفاية. محتاج '+fmt(cost)); return; }
+              S.coins-=cost; S.plots[i].open=true; S.stats.bought++;
+              try{ dirty=true; }catch(e){}
+              hud();
+              try{ var xy=plotXY(i); var w=iso(xy[0]+.5,xy[1]+.5); burst(w[0],w[1],10,['#ffd23a','#7ccf3a']); addXp(10,w[0],w[1]-40); }catch(e){}
+              try{ save(); }catch(e){}
+            });
+            return;
+          }
+        }catch(e){}
+        return ob.apply(this,arguments);
+      };
+    }
+  }catch(e){}
+  return 'land17';
+})();
