@@ -1,4 +1,4 @@
-/* MZ build 73b 2026-12-14T14:31Z */
+/* MZ build 73c 2026-12-14T14:33Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6512,7 +6512,7 @@
       if(typeof IMGS!=='undefined'&&IMGS){ if(!window.__mzCowImg) window.__mzCowImg=mkCow(); if(IMGS.cow!==window.__mzCowImg) IMGS.cow=window.__mzCowImg; }
       if(typeof window.imgB==='function'&&!window.imgB.__mz){
         var o=window.imgB;
-        var wf=function(n,cx,by,w){ if(n==='cow') w=w*1.55; return o.call(this,n,cx,by,w); };
+        var wf=function(n,cx,by,w){ if(n==='cow') w=w; return o.call(this,n,cx,by,w); };
         wf.__mz=1; window.imgB=wf;
       }
     }catch(e){ window.__mzErr4=String(e&&e.message||e); }
