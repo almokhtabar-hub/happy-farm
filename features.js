@@ -1,4 +1,4 @@
-/* MZ build 78c 2026-12-14T16:16Z */
+/* MZ build 78d 2026-12-14T16:22Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6973,7 +6973,7 @@
           var ph=phaseOf(key);
           var img=(ph.down||false)?B:A;
           var bob=ph.down?Math.sin((Date.now())/90)*1.2:0;
-          var ww=w*2.2, hh=ww*img.naturalHeight/img.naturalWidth;
+          var ww=w*0.78, hh=ww*img.naturalHeight/img.naturalWidth;
           var dx=(OFF[key]||0)*w*ph.mv;
           try{ drawTrough(c2,cx+(OFF[key]||0)*w,by-w*0.02,w); }catch(e){}
           lastRect[key]={x:cx+dx,y:by-hh,w:ww,h:hh};
@@ -7099,9 +7099,9 @@
         try{
           if(/cow|bull|calf/i.test(String(n))){
             var m=c2.getTransform?c2.getTransform():{a:1,b:0,c:0,d:1,e:0,f:0};
-            var hh=w*2.2*(240/300);
+            var hh=w*0.78*(240/300);
             var p=px(m,cx,by-hh);
-            var p2=px(m,cx+w*2.2,by+4);
+            var p2=px(m,cx+w*0.78,by+4);
             var box={x:(p.x+p2.x)/2,y:(p.y+p2.y)/2,w:Math.abs(p2.x-p.x),h:Math.abs(p2.y-p.y)};
             window.__mzCowBox=window.__mzCowBox||{};
             window.__mzCowBox[/bull/i.test(String(n))?'bull':'cow']=box;
@@ -7216,7 +7216,7 @@
           try{ for(var i2=0;i2<S.animals.length;i2++){ if(S.animals[i2].id===key){ref=S.animals[i2];break;} } }catch(e){}
           var ph=phase(key);
           var img=ph.down?B:A;
-          var ww=w*2.2, hh=ww*img.naturalHeight/img.naturalWidth;
+          var ww=w*0.78, hh=ww*img.naturalHeight/img.naturalWidth;
           var dx=0,dy=0;
           try{
             if(ref){
@@ -7237,7 +7237,7 @@
             c2.restore();
           }catch(e){window.__mzErr88=String(e&&e.message||e);}
           try{ if(ref){ var pn=penOf(ref); if(pn){ var kk=Math.abs(iso(1,0)[0]-iso(0,0)[0]); var tx2=pn.x+pn.w-0.75,ty2=pn.y+0.8;
-            drawTrough(c2,cx+((tx2-ref.x)-(ty2-ref.y))*kk, by+(((tx2-ref.x)+(ty2-ref.y))*0.5)*kk+3, w*0.95); } } }catch(e){}
+            drawTrough(c2,cx+((tx2-ref.x)-(ty2-ref.y))*kk, by+(((tx2-ref.x)+(ty2-ref.y))*0.5)*kk+3, ww*0.9); } } }catch(e){}
           drawFloats(c2);
           return;
         }
