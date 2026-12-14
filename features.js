@@ -1,4 +1,4 @@
-/* MZ build 75a 2026-12-14T14:52Z */
+/* MZ build 75b 2026-12-14T14:54Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6678,4 +6678,33 @@
   setTimeout(paint,600); setTimeout(paint,2000); setTimeout(paint,4000);
   window.__mzStage80=1;
   return 'ok80';
+})();
+
+/* stage81: keep the reference-cut cow wrapper outermost (later stages re-wrap imgB) */
+(function(){
+  if(window.__mzStage81) return 'already';
+  var F=3.0;
+  function paint(){
+    try{
+      var img=window.__mzCowRef;
+      if(!img||!img.naturalWidth) return;
+      var o=window.imgB;
+      if(typeof o!=='function'||o.__mz81) return;
+      var cv=document.querySelector('#cv'); if(!cv) return;
+      var c2=cv.getContext('2d');
+      var wf=function(n,cx,by,w){
+        if(n==='cow'){
+          var ww=w*F, hh=ww*img.naturalHeight/img.naturalWidth;
+          try{ c2.drawImage(img,cx-ww/2,by-hh-4,ww,hh); }catch(e){ window.__mzErr81=String(e&&e.message||e); }
+          return;
+        }
+        return o.apply(this,arguments);
+      };
+      wf.__mz81=1; window.imgB=wf;
+    }catch(e){ window.__mzErr81=String(e&&e.message||e); }
+  }
+  setInterval(paint,500);
+  paint();
+  window.__mzStage81=1;
+  return 'ok81';
 })();
