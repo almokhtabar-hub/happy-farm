@@ -2439,3 +2439,74 @@
   window.__mzDecorPos=function(){ return (S.decor||[]).map(function(o){ return {id:o.id,x:o.x,y:o.y}; }); };
   return 'decor18';
 })();
+
+;
+
+/* stage 19: decor drag v2 — document-level capture, canvas resolved lazily */
+(function(){
+  if(window.__mzDecor19) return 'already';
+  window.__mzDecor19=1;
+  var di=-1, pid=null, ox=0, oy=0, cv=null;
+  function tileAt(sx,sy){ try{ var w=s2w(sx,sy); var t=w2t(w[0],w[1]); return [t[0],t[1]]; }catch(e){ return null; } }
+  function snap(v){ return Math.round(v-0.5)+0.5; }
+  function decorAt(sx,sy){
+    var t=tileAt(sx,sy); if(!t) return -1;
+    var list=S.decor||[];
+    for(var i=0;i<list.length;i++){
+      var o=list[i];
+      if(typeof o.x!=='number'||typeof o.y!=='number') continue;
+      if(Math.abs(o.x-t[0])<=0.9 && Math.abs(o.y-t[1])<=0.9) return i;
+    }
+    return -1;
+  }
+  function valid(x,y){
+    var tx=Math.round(x-0.5), ty=Math.round(y-0.5);
+    try{ var L=S.land||[-12,-12,12,12]; if(tx<L[0]||ty<L[1]||tx>L[2]||ty>L[3]) return false; }catch(e){}
+    try{
+      var bad=false;
+      (S.plots||[]).forEach(function(p,j){ if(!p.open) return; var c=plotXY(j); if(c[0]===tx&&c[1]===ty) bad=true; });
+      if(bad) return false;
+    }catch(e){}
+    return true;
+  }
+  function onDown(e){
+    try{
+      var el=e.target;
+      if(!el||el.tagName!=='CANVAS') return;
+      if(typeof placing!=='undefined' && placing) return;
+      try{ if(typeof modalOpen==='function' && modalOpen()) return; }catch(e2){}
+      var rc=el.getBoundingClientRect();
+      var i=decorAt(e.clientX-rc.left, e.clientY-rc.top);
+      if(i<0) return;
+      cv=el; di=i; pid=e.pointerId; ox=S.decor[i].x; oy=S.decor[i].y;
+      try{ cv.setPointerCapture(e.pointerId); }catch(e3){}
+      e.stopPropagation(); e.preventDefault();
+    }catch(err){}
+  }
+  function onMove(e){
+    if(di<0 || e.pointerId!==pid) return;
+    try{
+      var rc=cv.getBoundingClientRect();
+      var t=tileAt(e.clientX-rc.left, e.clientY-rc.top);
+      if(!t) return;
+      var o=S.decor[di];
+      o.x=snap(t[0]); o.y=snap(t[1]);
+      try{ dirty=true; }catch(e2){}
+      e.stopPropagation(); e.preventDefault();
+    }catch(err){}
+  }
+  function onUp(e){
+    if(di<0 || e.pointerId!==pid) return;
+    try{ e.stopPropagation(); e.preventDefault(); }catch(err){}
+    var o=S.decor[di], ok=valid(o.x,o.y);
+    if(!ok){ o.x=ox; o.y=oy; try{ toast('مش مكانها — فيه حاجة واقفة هنا'); }catch(e3){} }
+    di=-1; pid=null; cv=null;
+    try{ dirty=true; save(); }catch(e2){}
+  }
+  document.addEventListener('pointerdown', onDown, true);
+  document.addEventListener('pointermove', onMove, true);
+  document.addEventListener('pointerup', onUp, true);
+  document.addEventListener('pointercancel', onUp, true);
+  window.__mzDecorPos=function(){ return (S.decor||[]).map(function(o){ return {id:o.id,x:o.x,y:o.y}; }); };
+  return 'decor19';
+})();
