@@ -1,4 +1,4 @@
-/* MZ build 65a 2026-12-14T10:06Z */
+/* MZ build 66a 2026-12-14T10:11Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6008,4 +6008,81 @@
   try{ window.dirty=true; }catch(e){}
   try{ frame(performance.now()); }catch(e){}
   return 'ok67';
+})();
+/* stage68: painted scenery trees (apple / orange / blossom) in the reference's painted style */
+(function(){
+  if(window.__mzStage68) return 'already';
+  var W=120,H=150;
+  function mk(){ var cv=document.createElement('canvas'); cv.width=W; cv.height=H; cv.naturalWidth=W; cv.naturalHeight=H; return cv; }
+  function ell(g,x,y,rx,ry,c){ g.fillStyle=c; g.beginPath(); g.ellipse(x,y,rx,ry,0,0,6.2832); g.fill(); }
+  function blob(g,x,y,r,c1,c2){ var gr=g.createRadialGradient(x-r*.35,y-r*.45,r*.12,x,y,r*1.06); gr.addColorStop(0,c1); gr.addColorStop(1,c2); g.fillStyle=gr; g.beginPath(); g.arc(x,y,r,0,6.2832); g.fill(); }
+  function trunk(g,cx,topW,botW,topY,botY,c1,c2){
+    g.beginPath(); g.moveTo(cx-topW/2,topY); g.lineTo(cx+topW/2,topY);
+    g.quadraticCurveTo(cx+botW*1.15/2,botY-(botY-topY)*.4,cx+botW/2,botY);
+    g.lineTo(cx-botW/2,botY);
+    g.quadraticCurveTo(cx-botW*1.15/2,botY-(botY-topY)*.4,cx-topW/2,topY);
+    g.closePath();
+    var gr=g.createLinearGradient(cx-botW/2,0,cx+botW/2,0);
+    gr.addColorStop(0,c1); gr.addColorStop(.55,c2); gr.addColorStop(1,'#3a2412');
+    g.fillStyle=gr; g.fill(); g.strokeStyle='rgba(35,20,8,.55)'; g.lineWidth=1.2; g.stroke();
+  }
+  function dapple(g,cx,cy,r,color,al,n,seed){
+    var s=seed||1;
+    for(var i=0;i<n;i++){
+      s=(s*1103515245+12345)%2147483647;
+      var a=(s%1000)/1000*6.2832, d=Math.sqrt(((s>>7)%1000)/1000)*r*.82;
+      g.globalAlpha=al; ell(g,cx+Math.cos(a)*d,cy+Math.sin(a)*d*.9,r*(.10+((s>>3)%7)/70),r*(.07+((s>>5)%5)/90),color); g.globalAlpha=1;
+    }
+  }
+  function base(g){ ell(g,W*.5,H-4,W*.30,7,'rgba(20,60,20,.20)'); ell(g,W*.5,H-3,W*.20,4,'rgba(20,60,20,.16)'); }
+  function canopy(g,cx,cy,r,hi,mid,lo){
+    var cl=[[0,-.46,.44],[-.50,-.22,.42],[.50,-.20,.42],[-.34,.20,.40],[.36,.18,.40],[0,.02,.52],[-.14,-.62,.30],[.16,-.64,.28]];
+    for(var i=0;i<cl.length;i++){
+      var x=cx+cl[i][0]*r, y=cy+cl[i][1]*r, rr=cl[i][2]*r;
+      blob(g,x,y,rr,hi,mid);
+    }
+    blob(g,cx,cy+r*.10,r*.62,mid,lo);
+    for(var i=0;i<cl.length;i++){
+      var x=cx+cl[i][0]*r, y=cy+cl[i][1]*r, rr=cl[i][2]*r;
+      if(cl[i][1]>-.1){ var gg=g.createRadialGradient(x,y-rr*.2,rr*.1,x,y+rr*.5,rr*1.05); gg.addColorStop(0,'rgba(30,70,20,0)'); gg.addColorStop(1,'rgba(24,58,16,.55)'); g.fillStyle=gg; g.beginPath(); g.arc(x,y,rr,0,6.2832); g.fill(); }
+    }
+    dapple(g,cx-r*.18,cy-r*.30,r,hi,.55,24,17);
+    dapple(g,cx+r*.12,cy+r*.16,r,lo,.35,18,29);
+    g.strokeStyle='rgba(22,48,14,.20)'; g.lineWidth=2; g.beginPath(); g.arc(cx,cy+r*.14,r*.88,Math.PI*.18,Math.PI*.82); g.stroke();
+  }
+  function fruit(g,cx,cy,r,col,glow,n,seed){
+    var s=seed;
+    for(var i=0;i<n;i++){
+      s=(s*1103515245+12345)%2147483647;
+      var a=(s%1000)/1000*6.2832, d=Math.sqrt(((s>>7)%1000)/1000)*r*.62;
+      var fx=cx+Math.cos(a)*d, fy=cy+Math.sin(a)*d*.78+r*.10;
+      ell(g,fx,fy,r*.085+1.4,r*.085+1.4,col);
+      ell(g,fx-r*.03,fy-r*.035,r*.028,r*.026,glow);
+    }
+  }
+  function makeTree(kind){
+    var cv=mk(), g=cv.getContext('2d');
+    base(g);
+    trunk(g,W*.5,7,13,H*.54,H-3,'#7d5a36','#5a3d22');
+    g.strokeStyle='rgba(48,28,12,.45)'; g.lineWidth=1.1;
+    g.beginPath(); g.moveTo(W*.5-2,H*.62); g.lineTo(W*.5-1,H*.86); g.stroke();
+    g.beginPath(); g.moveTo(W*.5+3,H*.66); g.lineTo(W*.5+2,H*.9); g.stroke();
+    if(kind==='blossom'){
+      canopy(g,W*.5,H*.40,45,'#ffd6e6','#f0a8c6','#c2688f');
+      dapple(g,W*.5,H*.40,45,'#fff0f6',.45,20,71);
+      fruit(g,W*.5,H*.42,45,'#fdf6ff','#ffffff',15,53);
+    } else if(kind==='orange'){
+      canopy(g,W*.5,H*.40,45,'#a6e05a','#63b031','#2f6f1c');
+      fruit(g,W*.5,H*.42,45,'#f2911c','#ffd08a',11,37);
+    } else {
+      canopy(g,W*.5,H*.40,45,'#9fdd52','#5aa72c','#2c6a1a');
+      fruit(g,W*.5,H*.42,45,'#d8392a','#ff9a86',10,23);
+    }
+    return cv;
+  }
+  try{ IMGS.tree_apple=makeTree('apple'); IMGS.tree_orange=makeTree('orange'); IMGS.tree_blossom=makeTree('blossom'); }catch(e){}
+  window.__mzStage68=1;
+  try{ window.dirty=true; }catch(e){}
+  try{ frame(performance.now()); }catch(e){}
+  return 'ok68';
 })();
