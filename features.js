@@ -1,4 +1,4 @@
-/* MZ build 71f 2026-12-14T11:33Z */
+/* MZ build 72a 2026-12-14T14:12Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6265,4 +6265,69 @@
   try{ window.dirty=true; }catch(e){}
   try{ frame(performance.now()); }catch(e){}
   return 'ok71';
+})();
+
+;
+/* stage73: full-window canvas, reference zoom, olive grass, diamond plots */
+(function(){
+  if(window.__mzStage73) return 'already';
+  var st=document.createElement('style');
+  st.textContent='#app{max-width:none!important}#boot{max-width:none!important}html,body{background:#8a9a45}';
+  (document.head||document.documentElement).appendChild(st);
+
+  function mkGrass(){
+    var c=document.createElement('canvas'); c.width=c.height=64; var g=c.getContext('2d');
+    g.fillStyle='#93a53a'; g.fillRect(0,0,64,64);
+    for(var i=0;i<120;i++){ g.fillStyle='rgba(118,132,52,'+(0.05+Math.random()*0.10).toFixed(3)+')'; g.fillRect(Math.random()*64,Math.random()*64,2,5+Math.random()*4); }
+    for(var j=0;j<60;j++){ g.fillStyle='rgba(168,180,88,'+(0.04+Math.random()*0.07).toFixed(3)+')'; g.fillRect(Math.random()*64,Math.random()*64,1,4); }
+    return c;
+  }
+  function mkSoil(){
+    var w=100,h=76,c=document.createElement('canvas'); c.width=w; c.height=h; var g=c.getContext('2d');
+    function dia(k){ g.beginPath(); g.moveTo(w/2,h*(1-k)/2); g.lineTo(w/2+w*k/2,h/2); g.lineTo(w/2,h/2+h*k/2); g.lineTo(w/2-w*k/2,h/2); g.closePath(); }
+    dia(1); g.fillStyle='#6f8f34'; g.fill();
+    g.save(); dia(0.9); g.clip();
+    var grd=g.createLinearGradient(0,0,0,h); grd.addColorStop(0,'#4b3624'); grd.addColorStop(1,'#3b2a1b'); g.fillStyle=grd; g.fillRect(0,0,w,h);
+    g.strokeStyle='rgba(126,98,64,.55)'; g.lineWidth=2.2;
+    for(var i=-6;i<=12;i++){ var y=i*7; g.beginPath(); g.moveTo(0,y); g.lineTo(w,y+34); g.stroke(); }
+    g.strokeStyle='rgba(28,18,10,.45)'; g.lineWidth=1.4;
+    for(var k=-6;k<=12;k++){ var y2=k*7+3.5; g.beginPath(); g.moveTo(0,y2); g.lineTo(w,y2+34); g.stroke(); }
+    g.restore();
+    dia(1); g.strokeStyle='rgba(46,32,16,.5)'; g.lineWidth=2; g.stroke();
+    var im=new Image(); im.src=c.toDataURL('image/png'); return im;
+  }
+  function paint(){
+    try{
+      var cv=document.getElementById('cv'); if(!cv) return;
+      var ctx=cv.getContext('2d');
+      if(ctx && !ctx.__mzPat){
+        var proto=Object.getPrototypeOf(ctx), d=Object.getOwnPropertyDescriptor(proto,'fillStyle');
+        if(d&&d.set){
+          var pat=ctx.createPattern(mkGrass(),'repeat');
+          Object.defineProperty(ctx,'fillStyle',{configurable:true,
+            get:function(){ return d.get.call(this); },
+            set:function(v){ var isP=false; try{ isP = !!(v&&typeof v==='object'&&v.constructor&&String(v.constructor.name)==='CanvasPattern'); }catch(e){} if(isP){ d.set.call(this,pat); } else { d.set.call(this,v); } }});
+          ctx.__mzPat=1;
+        }
+      }
+      if(typeof IMGS!=='undefined' && IMGS && !window.__mzSoil){ IMGS.soil=mkSoil(); window.__mzSoil=1; }
+    }catch(e){ window.__mzErr=String(e&&e.message||e); }
+  }
+  function kick(){
+    paint();
+    var cv=document.getElementById('cv'); if(!cv) return;
+    var r=cv.getBoundingClientRect();
+    if(Math.abs(r.width-(window.__mzW||0))>1||Math.abs(r.height-(window.__mzH||0))>1){
+      window.__mzW=r.width; window.__mzH=r.height;
+      try{ dispatchEvent(new Event('resize')); }catch(e){}
+    }
+    if(!window.__mzZoomed){
+      var o=document.getElementById('zOut');
+      if(o){ for(var i=0;i<4;i++) o.click(); window.__mzZoomed=1; }
+    }
+  }
+  setTimeout(kick,80); setTimeout(kick,700); setTimeout(kick,1800);
+  addEventListener('resize',function(){ setTimeout(kick,60); });
+  window.__mzStage73=1;
+  return 'ok73';
 })();
