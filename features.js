@@ -1,4 +1,4 @@
-/* MZ build 78a 2026-12-14T16:06Z */
+/* MZ build 78b 2026-12-14T16:11Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -7033,21 +7033,24 @@
     g.beginPath();g.moveTo(0,36);g.lineTo(50,0);g.lineTo(100,36);g.lineTo(50,72);g.closePath();
     g.save();g.clip();
     var bg=g.createLinearGradient(0,0,0,SH);
-    bg.addColorStop(0,'#c6a97e');bg.addColorStop(.5,'#ad8e62');bg.addColorStop(1,'#8f7449');
+    bg.addColorStop(0,'#b4936a');bg.addColorStop(.5,'#a4855c');bg.addColorStop(1,'#8b7150');
     g.fillStyle=bg;g.fillRect(0,0,SW,SH);
-    for(var y=7;y<SH;y+=7){
-      g.strokeStyle='rgba(104,80,48,.62)';g.lineWidth=3;
+    for(var y=4;y<SH+6;y+=5){
+      g.strokeStyle='rgba(84,62,40,.34)';g.lineWidth=1.15;
       g.beginPath();
-      for(var x=0;x<=SW;x+=7){var yy=y+Math.sin((x+y)*.14)*1.3;if(x===0)g.moveTo(x,yy);else g.lineTo(x,yy);}
+      for(var x=0;x<=SW;x+=5){var yy=y+Math.sin((x*0.9+y*1.7)*.11)*1.05;if(x===0)g.moveTo(x,yy);else g.lineTo(x,yy);}
       g.stroke();
-      g.strokeStyle='rgba(240,218,182,.60)';g.lineWidth=2;
+      g.strokeStyle='rgba(212,186,148,.26)';g.lineWidth=.9;
       g.beginPath();
-      for(var x2=0;x2<=SW;x2+=7){var yy2=y+3+Math.sin((x2+y)*.14)*1.3;if(x2===0)g.moveTo(x2,yy2);else g.lineTo(x2,yy2);}
+      for(var x2=0;x2<=SW;x2+=5){var yy2=y+1.6+Math.sin((x2*0.9+y*1.7)*.11)*1.05;if(x2===0)g.moveTo(x2,yy2);else g.lineTo(x2,yy2);}
       g.stroke();
     }
-    for(var k=0;k<80;k++){g.fillStyle=k%3?'rgba(110,84,52,.22)':'rgba(244,224,190,.28)';g.beginPath();g.arc(Math.random()*SW,Math.random()*SH,.7+Math.random()*1.1,0,7);g.fill();}
+    for(var k=0;k<220;k++){g.fillStyle=k%3?'rgba(96,72,44,.16)':'rgba(226,204,170,.18)';g.beginPath();g.arc(Math.random()*SW,Math.random()*SH,.5+Math.random()*.9,0,7);g.fill();}
+    for(var c2=0;c2<14;c2++){var cxx=Math.random()*SW,cyy=Math.random()*SH,rr=1.4+Math.random()*1.8;
+      g.fillStyle='rgba(122,94,60,.20)';g.beginPath();g.ellipse(cxx,cyy,rr*1.4,rr*.8,0,0,7);g.fill();
+      g.fillStyle='rgba(226,203,166,.16)';g.beginPath();g.ellipse(cxx-.6,cyy-.9,rr*1.1,rr*.55,0,0,7);g.fill();}
     g.restore();
-    g.strokeStyle='rgba(146,116,78,.55)';g.lineWidth=1.3;
+    g.strokeStyle='rgba(150,122,84,.40)';g.lineWidth=1;
     g.beginPath();g.moveTo(0,36);g.lineTo(50,0);g.lineTo(100,36);g.lineTo(50,72);g.closePath();g.stroke();
     return t;
   }
@@ -7073,6 +7076,76 @@
   window.__mzStage86b=1;window.__mzStage86=1;
 })();
 
+
+/* stage88b (89): record cow click boxes in real canvas pixels so the milk click lands */
+(function(){
+  if(window.__mzStage89) return 'already';
+  var cv=document.querySelector('#cv'); if(!cv) return 'nocv';
+  var c2=cv.getContext('2d');
+  function px(m,x,y){return {x:m.a*x+m.c*y+m.e, y:m.b*x+m.d*y+m.f};}
+  function patch(){
+    try{
+      var o=window.imgB;
+      if(typeof o!=='function'||o.__mz89) return;
+      var wf=function(n,cx,by,w){
+        var r=o.apply(this,arguments);
+        try{
+          if(/cow|bull|calf/i.test(String(n))){
+            var m=c2.getTransform?c2.getTransform():{a:1,b:0,c:0,d:1,e:0,f:0};
+            var hh=w*2.2*(240/300);
+            var p=px(m,cx,by-hh);
+            var p2=px(m,cx+w*2.2,by+4);
+            var box={x:(p.x+p2.x)/2,y:(p.y+p2.y)/2,w:Math.abs(p2.x-p.x),h:Math.abs(p2.y-p.y)};
+            window.__mzCowBox=window.__mzCowBox||{};
+            window.__mzCowBox[/bull/i.test(String(n))?'bull':'cow']=box;
+          }
+        }catch(e){window.__mzErr89=String(e&&e.message||e);}
+        try{
+          var f=window.__mzMilkFloat;
+          if(f&&Date.now()-f.t<1700){
+            var m2=c2.getTransform?c2.getTransform():{a:1,b:0,c:0,d:1,e:0,f:0};
+            c2.save();c2.setTransform(1,0,0,1,0,0);
+            c2.font='bold 17px Tahoma,Arial,sans-serif';c2.textAlign='center';
+            var rise=(Date.now()-f.t)/1000*22;
+            c2.lineWidth=3;c2.strokeStyle='rgba(60,40,20,.85)';
+            c2.strokeText(f.txt,f.x,f.y-f.h/2-10-rise);
+            c2.fillStyle='#fff6d8';
+            c2.fillText(f.txt,f.x,f.y-f.h/2-10-rise);
+            c2.restore();
+          }
+        }catch(e){}
+        return r;
+      };
+      wf.__mz89=1;
+      window.imgB=wf;
+    }catch(e){window.__mzErr89=String(e&&e.message||e);}
+  }
+  document.addEventListener('click',function(e){
+    try{
+      var boxes=window.__mzCowBox; if(!boxes) return;
+      var r=cv.getBoundingClientRect();
+      var sx=(e.clientX-r.left)*(cv.width/r.width), sy=(e.clientY-r.top)*(cv.height/r.height);
+      var hit=null;
+      for(var k in boxes){var q=boxes[k];if(sx>=q.x-q.w/2-10&&sx<=q.x+q.w/2+10&&sy>=q.y-q.h/2-10&&sy<=q.y+q.h/2+10){hit=k;break;}}
+      if(!hit) return;
+      var idx=-1;
+      for(var i=0;i<S.animals.length;i++){ if(S.animals[i].id===hit){idx=i;break;} }
+      if(idx<0) return;
+      window.__mzMilkHit=hit;
+      if(window.animalReady&&window.animalReady(S.animals[idx])){
+        var before=(S.prod&&S.prod.milk)||0;
+        if(window.animalCollect) window.animalCollect(idx);
+        var gain=((S.prod&&S.prod.milk)||0)-before;
+        window.__mzMilkFloat={txt:'+'+gain+' لبن',t:Date.now(),x:boxes[hit].x,y:boxes[hit].y};
+      }else{
+        window.__mzMilkFloat={txt:'لسه بيجهز',t:Date.now(),x:boxes[hit].x,y:boxes[hit].y};
+      }
+    }catch(err){window.__mzErr89c=String(err&&err.message||err);}
+  },true);
+  setInterval(patch,150);patch();
+  window.__mzStage89=1;
+  return 'ok89';
+})();
 
 /* stage88: cow walks to the pen trough and eats there; milking gives milk into storage */
 (function(){
@@ -7169,28 +7242,6 @@
       window.imgB=wf;
     }catch(e){window.__mzErr88=String(e&&e.message||e);}
   }
-  document.addEventListener('click',function(e){
-    try{
-      var cv=document.querySelector('#cv');if(!cv)return;
-      var r=cv.getBoundingClientRect();
-      var sx=(e.clientX-r.left)*(cv.width/r.width), sy=(e.clientY-r.top)*(cv.height/r.height);
-      var hit=null;
-      for(var k in rects){var q=rects[k];if(sx>=q.x-q.w/2-8&&sx<=q.x+q.w/2+8&&sy>=q.y-8&&sy<=q.y+q.h+8){hit=k;break;}}
-      if(!hit)return;
-      var idx=-1;
-      try{ for(var i=0;i<S.animals.length;i++) if(S.animals[i].id===hit){idx=i;break;} }catch(err2){}
-      if(idx<0)return;
-      var q2=rects[hit];
-      if(window.animalReady&&window.animalReady(S.animals[idx])){
-        var before=(S.prod&&S.prod.milk)||0;
-        if(window.animalCollect)window.animalCollect(idx);
-        var gain=((S.prod&&S.prod.milk)||0)-before;
-        floats.push({x:q2.x,y:q2.y,t:Date.now(),txt:'+'+gain+' لبن',col:'#fff6d8'});
-      }else{
-        floats.push({x:q2.x,y:q2.y,t:Date.now(),txt:'لسه بيجهز',col:'#ffe0b0'});
-      }
-    }catch(err){window.__mzErr88c=String(err&&err.message||err);}
-  },true);
   setInterval(paint,150);paint();
   window.__mzStage88=1;
   return 'ok88';
