@@ -1,4 +1,4 @@
-/* MZ build 92 2026-12-14T18:14Z */
+/* MZ build 93 2026-12-14T18:17Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -7339,25 +7339,19 @@
   s2.strokeStyle='rgba(122,102,58,.9)'; s2.lineWidth=1.6; s2.stroke();
   s2.beginPath(); s2.moveTo(Lp[0],Lp[1]); s2.lineTo(Bp[0],Bp[1]); s2.lineTo(Rp[0],Rp[1]);
   s2.strokeStyle='rgba(42,34,14,.9)'; s2.lineWidth=1.6; s2.stroke();
-  /* lock the two image slots so the game's own loader cannot overwrite our art */
-  function lockImg(key){
-    var mine=null, cur=null;
-    try{ cur=IMGS[key]; }catch(e){}
-    try{
-      Object.defineProperty(IMGS,key,{
-        configurable:true,
-        get:function(){ return mine||cur; },
-        set:function(v){ if(!mine) cur=v; }
-      });
-    }catch(e){}
-    return function(img){ mine=img; try{ gpat=null; }catch(e){} };
-  }
-  var setGrass=lockImg('grass'), setSoil=lockImg('soil');
   var gi=new Image(), si=new Image();
-  gi.onload=function(){ setGrass(gi); };
-  si.onload=function(){ setSoil(si); };
   gi.src=cv.toDataURL('image/png');
   si.src=sc.toDataURL('image/png');
+  /* the game builds IMGS at its own time, so install on a short poll until both slots are ours */
+  function install(){
+    try{
+      if(typeof IMGS==='undefined'||!IMGS) return false;
+      if(gi.complete&&gi.naturalWidth&&IMGS.grass!==gi){ IMGS.grass=gi; try{gpat=null;}catch(e){} }
+      if(si.complete&&si.naturalWidth&&IMGS.soil!==si){ IMGS.soil=si; }
+      return IMGS.grass===gi&&IMGS.soil===si;
+    }catch(e){ return false; }
+  }
+  var n=0, t=setInterval(function(){ if(install()||++n>160) clearInterval(t); },250);
   window.drawYards=function(){
     try{ if(typeof yardMigrate==='function') yardMigrate(); }catch(e0){}
     try{
