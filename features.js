@@ -2709,3 +2709,40 @@
   try{ document.addEventListener('click', function(){ setTimeout(fix,160); setTimeout(fix,600); }, true); }catch(e){}
   return 'price23';
 })();
+
+;
+
+/* stage 24: land cards show the real ladder price, not the old plot cost */
+(function(){
+  if(window.__mzLand24) return 'already';
+  window.__mzLand24=1;
+  var LAND=[10000,20000,30000,50000,70000,90000,120000,150000,180000,230000,300000,500000];
+  function fix(){
+    try{
+      var cards=[].slice.call(document.querySelectorAll('.card'));
+      var k=-1;
+      try{ k=S.plots.filter(function(p,j){ return p.open && !initiallyOpen(j); }).length; }catch(e){ k=-1; }
+      cards.forEach(function(c){
+        if(!c.getBoundingClientRect().width) return;
+        var h=c.querySelector('h4'), b=c.querySelector('button.buy');
+        if(!h||!b) return;
+        var nm=(h.textContent||'').trim();
+        if(nm.indexOf('قطعة أرض')<0) return;
+        if(k<0 || k>=LAND.length) return;
+        b.innerHTML='شراء <svg viewBox="0 0 24 24" style="width:13px;height:13px;vertical-align:-2px;margin:0 2px"><use href="#i-coin1"/></svg>'+LAND[k];
+      });
+    }catch(e){}
+  }
+  window.__mzLandFix=fix;
+  fix();
+  setTimeout(fix,400);
+  try{
+    if(window.openMarket && !window.__mzLandWrap24){
+      window.__mzLandWrap24=1;
+      var om=window.openMarket;
+      window.openMarket=function(){ var r=om.apply(this,arguments); setTimeout(fix,100); setTimeout(fix,500); return r; };
+    }
+  }catch(e){}
+  try{ document.addEventListener('click', function(){ setTimeout(fix,170); setTimeout(fix,650); }, true); }catch(e){}
+  return 'land24';
+})();
