@@ -1518,7 +1518,7 @@
   #zoomrow .zb{background:linear-gradient(#c79a5d,#8a5a22);border:2px solid #6b4416;border-radius:9px;box-shadow:inset 0 1px 0 #e3c491}
   `;
   return { ok: 1 };
-})()
+})();
 
 /* ===== mechanics: data tables, daily XP cap, real stealing rules ===== */
 (function () {
@@ -1691,7 +1691,7 @@
   #ov .dlg .list{max-height:58vh;overflow:auto}
   `;
   return { ok: 1 };
-})()
+})();
 
 /* ===== store window: pager (صفحة N + arrows) and a working search box ===== */
 (function () {
@@ -1889,7 +1889,7 @@
   }
   setInterval(tick,350);
   return 'questfix';
-})()
+})();
 
 /* stage 11: spec crop table (24) + real clock with a visible test-speed switch */
 (function(){
@@ -1970,7 +1970,7 @@
     document.head.appendChild(st);
   }catch(e){}
   return 'spec11 '+SPEC.length;
-})()
+})();
 
 /* stage 11b: show growth time in hours when it is long (spec vocabulary) */
 (function(){
