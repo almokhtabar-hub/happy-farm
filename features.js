@@ -2952,17 +2952,17 @@
     return {r:r,dpr:dpr};
   }
   function weeds(g,x,y,s){
-    var n=5, base=s*7;
+    var n=7, base=s*7;
     g.save();
     g.lineCap='round';
     for(var i=0;i<n;i++){
       var o=(i-(n-1)/2)*s*2.6;
-      var hh=(14+((i*37)%9))*s*0.9;
+      var hh=(20+((i*37)%9))*s*1.05;
       g.beginPath();
       g.moveTo(x+o, y+base*0.2);
       g.quadraticCurveTo(x+o+s*3.2*(i%2?1:-1), y-hh*0.55, x+o+s*1.2*(i%2?1:-1), y-hh);
       g.strokeStyle=i%2?'#4e8c22':'#3d7018';
-      g.lineWidth=Math.max(1.1, s*1.15);
+      g.lineWidth=Math.max(1.4, s*1.6);
       g.stroke();
     }
     for(var j=0;j<3;j++){
@@ -2981,14 +2981,14 @@
       g.save();
       g.translate(bx,by);
       g.rotate((i-1)*0.4);
-      g.fillStyle='rgba(58,38,16,.82)';
-      g.beginPath(); g.ellipse(0,0,s*2.1,s*1.25,0,0,7); g.fill();
+      g.fillStyle='rgba(40,26,10,.94)';
+      g.beginPath(); g.ellipse(0,0,s*3.6,s*2.1,0,0,7); g.fill();
       g.fillStyle='rgba(120,86,44,.75)';
-      g.beginPath(); g.ellipse(-s*0.4,-s*0.15,s*1.1,s*0.6,0,0,7); g.fill();
-      g.strokeStyle='rgba(58,38,16,.7)'; g.lineWidth=Math.max(.7,s*0.35);
+      g.beginPath(); g.ellipse(-s*0.55,-s*0.3,s*1.7,s*0.95,0,0,7); g.fill();
+      g.strokeStyle='rgba(40,26,10,.85)'; g.lineWidth=Math.max(1,s*0.6);
       for(var k=-1;k<=1;k++){
-        g.beginPath(); g.moveTo(k*s*0.9,0); g.lineTo(k*s*0.9+s*1.1, s*1.1); g.stroke();
-        g.beginPath(); g.moveTo(k*s*0.9,0); g.lineTo(k*s*0.9+s*1.1,-s*1.1); g.stroke();
+        g.beginPath(); g.moveTo(k*s*0.9,0); g.lineTo(k*s*0.9+s*1.9, s*1.7); g.stroke();
+        g.beginPath(); g.moveTo(k*s*0.9,0); g.lineTo(k*s*0.9+s*1.9,-s*1.7); g.stroke();
       }
       g.restore();
     }
@@ -2998,11 +2998,11 @@
     g.save();
     g.beginPath();
     g.moveTo(x,y-h); g.lineTo(x+w,y); g.lineTo(x,y+h); g.lineTo(x-w,y); g.closePath();
-    g.fillStyle='rgba(186,158,112,.55)'; g.fill();
-    g.strokeStyle='rgba(120,92,52,.35)'; g.lineWidth=Math.max(.6,s*0.5); g.stroke();
+    g.fillStyle='rgba(201,171,119,.8)'; g.fill();
+    g.strokeStyle='rgba(104,74,36,.6)'; g.lineWidth=Math.max(1,s*0.8); g.stroke();
     g.clip();
-    g.strokeStyle='rgba(112,82,44,.55)'; g.lineWidth=Math.max(.6,s*0.55);
-    var cr=[[-0.5,-0.3,-0.1,0.2],[0.1,-0.5,0.35,0.05],[0.2,0.3,0.5,0.15]];
+    g.strokeStyle='rgba(96,66,32,.72)'; g.lineWidth=Math.max(1,s*0.75);
+    var cr=[[-0.62,-0.34,-0.12,0.18],[0.06,-0.56,0.3,0.02],[0.16,0.34,0.52,0.12],[-0.3,0.44,-0.02,0.3],[0.34,-0.22,0.6,-0.42]];
     for(var i=0;i<cr.length;i++){
       g.beginPath();
       g.moveTo(x+cr[i][0]*w, y+cr[i][1]*h);
@@ -3012,7 +3012,7 @@
     g.restore();
     /* droplet at the corner */
     g.save();
-    g.translate(x+w*0.62, y+h*0.18);
+    g.translate(x+w*0.6, y+h*0.16); g.scale(1.45,1.45);
     g.beginPath();
     g.moveTo(0,-s*5.2);
     g.bezierCurveTo(s*3.4,-s*0.6, s*3.1,s*3.2, 0,s*3.2);
@@ -3060,7 +3060,7 @@
         var c=plotXY(i), w=iso(c[0]+0.5,c[1]+0.5);
         var sx=(w[0]-cam.x)*cam.s+W/2, sy=(w[1]-cam.y)*cam.s+H/2;
         if(sx<-80||sx>r.width+80||sy<-80||sy>r.height+80) return;
-        var s=Math.max(.55,cam.s*0.85);
+        var s=Math.max(.92,cam.s*1.2);
         if(p.dead){ withered(ctx,sx,sy,s); return; }
         if(p.bad==='dry') drySoil(ctx,sx,sy,s);
         else if(p.bad==='weed') weeds(ctx,sx,sy+6*s,s);
@@ -3108,4 +3108,24 @@
   setInterval(hide,400);
   ['pointerdown','click','touchstart'].forEach(function(t){ document.addEventListener(t,function(){ setTimeout(hide,80); },true); });
   setTimeout(hide,200);
+})();
+
+;
+/* stage 29: keep the painted state layer off the dialogs (settings/store/warehouse) */
+(function(){
+  if(window.__mzOv29) return;
+  window.__mzOv29=1;
+  function upd(){
+    var cv=document.getElementById('mz-art-layer');
+    if(!cv) return;
+    var ov=document.getElementById('ov');
+    var open=false;
+    if(ov){
+      try{ var cs=getComputedStyle(ov); open = cs.display!=='none' && cs.visibility!=='hidden' && (ov.className||'').toString().indexOf('show')>=0; }catch(e){}
+    }
+    var want = open ? 'none' : '';
+    if(cv.style.display!==want) cv.style.display=want;
+  }
+  setInterval(upd,220);
+  ['click','pointerdown'].forEach(function(t){ document.addEventListener(t,function(){ setTimeout(upd,90); },true); });
 })();
