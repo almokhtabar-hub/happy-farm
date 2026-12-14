@@ -2146,3 +2146,94 @@
   }
   return 'cards13';
 })();
+
+;
+
+/* stage 14: 13 spec animals (pens, products, timers, two dinar-priced) */
+(function(){
+  if(window.__mzAnim14) return 'already';
+  window.__mzAnim14=1;
+  var SPEC=[
+    {id:'bull',n:'ثور فرنسي',lvl:5,cost:2000,every:90,prod:'beef',w:58,art:'cow',desc:'لحم كل دقيقة ونص'},
+    {id:'cow',n:'بقرة هولندية',lvl:7,cost:2500,every:60,prod:'milk',w:58,art:'cow',desc:'لبن كل دقيقة'},
+    {id:'rabbit',n:'أرنب أنجورا',lvl:8,cost:3500,every:90,prod:'fur',w:28,art:'rabbit',desc:'وبر الأنجورا كل دقيقة ونص'},
+    {id:'buffalo',n:'جاموس',lvl:9,cost:3000,every:75,prod:'bmilk',w:58,art:'cow',desc:'حليب جاموس كل دقيقة وربع'},
+    {id:'sheep',n:'خروف',lvl:12,cost:3000,every:90,prod:'wool',w:38,art:'sheep',desc:'صوف كل دقيقة ونص'},
+    {id:'peacock',n:'طاووس',lvl:15,cost:10500,every:90,prod:'feather',w:28,art:'chicken',desc:'ريش كل دقيقة ونص'},
+    {id:'ostrich',n:'نعامة سوداء',lvl:18,cost:4000,every:90,prod:'ofeather',w:28,art:'chicken',desc:'ريش النعام كل دقيقة ونص'},
+    {id:'ram',n:'كبش الأضحية',lvl:30,cost:24000,every:120,prod:'lamb',w:38,art:'sheep',desc:'لحم ضأن كل دقيقتين'},
+    {id:'deer',n:'غزال',lvl:31,cost:28000,every:180,prod:'venison',w:38,art:'goat',desc:'لحم غزال كل ٣ دقايق'},
+    {id:'alpaca',n:'ألبكة بيضاء',lvl:35,cost:25000,every:90,prod:'apwool',w:38,art:'sheep',desc:'صوف ألبكة كل دقيقة ونص'},
+    {id:'camel',n:'جمل بني',lvl:41,cost:50000,every:90,prod:'cmilk',w:58,art:'goat',desc:'حليب جمل كل دقيقة ونص'},
+    {id:'bee',n:'خلية نحل طنّان',lvl:1,cost:15,cur:'gold',every:20,prod:'honey',w:28,art:'chicken',desc:'عسل كل ٢٠ ثانية'},
+    {id:'desertcow',n:'بقر صحراوي',lvl:1,cost:35,cur:'gold',every:40,prod:'milk',w:58,art:'cow',desc:'لبن كل ٤٠ ثانية'}
+  ];
+  var PRODS={beef:['لحم',20],bmilk:['حليب جاموس',49],feather:['ريش',126],ofeather:['ريش النعام',45],lamb:['لحم ضأن',450],venison:['لحم غزال',423],apwool:['صوف ألبكة',205],cmilk:['حليب جمل',115],honey:['عسل',5]};
+  function byName(n){ for(var i=0;i<SPEC.length;i++) if(SPEC[i].n===n) return SPEC[i]; return null; }
+  function apply(){
+    try{
+      if(typeof PRODUCTS!=='undefined') for(var k in PRODS){ if(!PRODUCTS[k]) PRODUCTS[k]={id:k,name:PRODS[k][0],sell:PRODS[k][1]}; else { PRODUCTS[k].name=PRODS[k][0]; PRODUCTS[k].sell=PRODS[k][1]; } }
+      if(typeof ANIMALS!=='undefined'){
+        var legacy={}; ANIMALS.forEach(function(a){ legacy[a.id]=a; });
+        ANIMALS.length=0;
+        SPEC.forEach(function(s){
+          var o={id:s.id,name:s.n,icon:s.art,lvl:s.lvl,cost:s.cost,prod:s.prod,every:s.every,w:s.w,desc:s.desc};
+          if(s.cur) o.cur=s.cur;
+          ANIMALS.push(o);
+          try{ if(typeof IMGS!=='undefined' && IMGS['a_'+s.art] && !IMGS['a_'+s.id]) IMGS['a_'+s.id]=IMGS['a_'+s.art]; }catch(e){}
+        });
+        ['chicken','goat'].forEach(function(id){ var a=legacy[id]; if(a){ a.hide=1; if(!a.every) a.every=90; ANIMALS.push(a); } });
+        try{ window.__mzAB={}; ANIMALS.forEach(function(a){ window.__mzAB[a.id]=a.every; }); if(window.__mzApplySpeed) window.__mzApplySpeed(); }catch(e){}
+      }
+    }catch(e){}
+  }
+  apply();
+  window.__mzAnimApply=apply;
+  try{
+    if(window.buyItem && !window.__mzGoldBuy){
+      window.__mzGoldBuy=1;
+      var bi=window.buyItem;
+      window.buyItem=function(t,d){
+        try{
+          if(t==='animal' && d && d.cur==='gold'){
+            if(S.gold < d.cost){ toast('محتاج ' + d.cost + ' دينار'); return; }
+            S.gold -= d.cost; var c0=S.coins; S.coins += d.cost;
+            try{ bi(t,d); } finally { S.coins = c0; }
+            return;
+          }
+        }catch(e){}
+        return bi(t,d);
+      };
+    }
+  }catch(e){}
+  function storeFix(){
+    try{
+      var cards=document.querySelectorAll('#ov .dlg .grid .card');
+      for(var i=cards.length-1;i>=0;i--){
+        var h=cards[i].querySelector('h4'); var nm=h?(h.textContent||'').replace(/^حظيرة /,''):'';
+        var sp=byName(nm);
+        if(/^(دجاجة|معزة)$/.test(nm)){ cards[i].parentNode.removeChild(cards[i]); continue; }
+        if(sp && h && /^حظيرة /.test(h.textContent||'')){
+          h.textContent=sp.n;
+          var ps=cards[i].querySelectorAll('p');
+          if(ps[0]) ps[0].textContent='محتاجة حظيرة';
+          if(ps[1]) ps[1].textContent=sp.desc;
+        }
+        if(sp && sp.cur==='gold'){
+          var b=cards[i].querySelector('button.buy');
+          if(b) b.innerHTML='شراء <svg viewBox="0 0 34 38" style="width:13px;height:15px;vertical-align:-3px;margin:0 2px"><use href="#i-gold"/></svg>'+sp.cost;
+        }
+      }
+    }catch(e){}
+  }
+  window.__mzAnimStoreFix=storeFix;
+  try{
+    if(window.openMarket && !window.__mzAnimWrap){
+      window.__mzAnimWrap=1;
+      var om=window.openMarket;
+      window.openMarket=function(){ var r=om.apply(this,arguments); setTimeout(storeFix,30); return r; };
+      if(window.__hf && __hf.openMarket && !__hf.openMarket.__mzW){ var of=__hf.openMarket; __hf.openMarket=function(){ var r=of.apply(this,arguments); setTimeout(storeFix,30); return r; }; __hf.openMarket.__mzW=1; }
+    }
+  }catch(e){}
+  return 'animals14 '+SPEC.length;
+})();
