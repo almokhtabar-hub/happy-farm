@@ -1,4 +1,4 @@
-/* MZ build 78g 2026-12-14T16:57Z */
+/* MZ build 78h 2026-12-14T17:00Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -7099,9 +7099,9 @@
         try{
           if(/cow|bull|calf/i.test(String(n))){
             var m=c2.getTransform?c2.getTransform():{a:1,b:0,c:0,d:1,e:0,f:0};
-            var hh=w*2.15*(252/300);
+            var hh=w*1.6*(252/300);
             var p=px(m,cx,by-hh);
-            var p2=px(m,cx+w*2.15,by+4);
+            var p2=px(m,cx+w*1.6,by+4);
             var box={x:(p.x+p2.x)/2,y:(p.y+p2.y)/2,w:Math.abs(p2.x-p.x),h:Math.abs(p2.y-p.y)};
             window.__mzCowBox=window.__mzCowBox||{};
             window.__mzCowBox[/bull/i.test(String(n))?'bull':'cow']=box;
@@ -7216,8 +7216,8 @@
           try{ for(var i2=0;i2<S.animals.length;i2++){ if(S.animals[i2].id===key){ref=S.animals[i2];break;} } }catch(e){}
           var ph=phase(key);
           var img=ph.down?B:A;
-          var ww=w*2.15, hh=ww*img.naturalHeight/img.naturalWidth;
-          var dx=0,dy=-4;
+          var ww=w*1.6, hh=ww*img.naturalHeight/img.naturalWidth;
+          var dx=0,dy=-8;
           try{
             if(ref){
               var pen=penOf(ref);
