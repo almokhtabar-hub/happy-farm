@@ -2289,3 +2289,44 @@
   }catch(e){}
   return 'factories15 '+FAC.length;
 })();
+
+;
+
+/* stage 16: spec land ladder (plot 7..18) + no-ellipsis card text */
+(function(){
+  if(window.__mzLand16) return 'already';
+  window.__mzLand16=1;
+  var LAND=[10000,20000,30000,50000,70000,90000,120000,150000,180000,230000,300000,500000];
+  function tstr(sec){ if(sec%60===0) return (sec/60)+' دقيقة'; if(sec<60) return sec+' ث'; return Math.round(sec/60)+' دقيقة'; }
+  try{
+    if(window.plotUnlockCost && !window.__mzPlotWrap){
+      window.__mzPlotWrap=1;
+      var po=window.plotUnlockCost;
+      window.plotUnlockCost=function(k){
+        try{ if(k>=0 && k<LAND.length) return LAND[k]; }catch(e){}
+        return po.apply(this,arguments);
+      };
+    }
+  }catch(e){}
+  function apply(){
+    try{
+      if(typeof BUILDS!=='undefined'){
+        BUILDS.forEach(function(b){
+          if(!b.recipes || !b.recipes[0] || !b.recipes[0].time) return;
+          if(b.id==='mill'||b.id==='bakery'||b.id==='apiary'||b.id==='kitchen'||b.id==='store') return;
+          b.desc='إنتاجه كل '+tstr(b.recipes[0].time);
+        });
+      }
+    }catch(e){}
+  }
+  apply();
+  window.__mzLandApply=apply;
+  try{
+    if(window.openMarket && !window.__mzLandWrap){
+      window.__mzLandWrap=1;
+      var om=window.openMarket;
+      window.openMarket=function(){ var r=om.apply(this,arguments); setTimeout(function(){try{apply()}catch(e){}},20); return r; };
+    }
+  }catch(e){}
+  return 'land16 '+LAND.length;
+})();
