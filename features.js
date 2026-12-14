@@ -1871,3 +1871,127 @@
   }
   if(!paintSoil()){ var n=0, t=setInterval(function(){ if(paintSoil()||++n>20) clearInterval(t); },250); }
 })();
+
+/* ---------- stage 10-11b: quest strip clearance, spec crop table, time-speed switch ---------- */
+/* stage 10: keep the quest strip clear of dialogs and neighbour visits */
+(function(){
+  if(window.__mzQuestFix) return 'already';
+  window.__mzQuestFix=1;
+  function tick(){
+    try{
+      var ov=document.getElementById('ov');
+      var b=document.getElementById('npcBanner');
+      var modal = !!(ov && ov.classList && ov.classList.contains('show'));
+      var visiting = !!(b && b.offsetParent!==null && getComputedStyle(b).display!=='none');
+      var q=document.getElementById('mzQuest');
+      if(q){ var want = (modal||visiting)?'none':''; if(q.style.display!==want) q.style.display=want; }
+    }catch(e){}
+  }
+  setInterval(tick,350);
+  return 'questfix';
+})()
+
+/* stage 11: spec crop table (24) + real clock with a visible test-speed switch */
+(function(){
+  if(window.__mzSpec11) return 'already';
+  window.__mzSpec11=1;
+  var SPEC=[
+    {id:'clover',name:'برسيم',lvl:1,cost:15,h:4,sell:20,kind:'g:5fc22a:leaf'},
+    {id:'grape',name:'عنب أخضر',lvl:3,cost:105,h:10,sell:116,kind:'g:9ad63a:vine'},
+    {id:'peach',name:'دراق',lvl:3,cost:105,h:10,sell:116,kind:'g:f2a05a:bush'},
+    {id:'pineapple',name:'أناناس',lvl:3,cost:105,h:10,sell:116,kind:'g:e8c53a:bush'},
+    {id:'wheat',name:'قمح',lvl:3,cost:35,h:12,sell:48,kind:'g:d9b23a:leaf'},
+    {id:'grass',name:'عشب',lvl:4,cost:15,h:1,sell:17,kind:'g:6ec22a:leaf'},
+    {id:'corn',name:'ذرة',lvl:5,cost:60,h:20,sell:80,kind:'g:f2d13a:bush'},
+    {id:'cucumber',name:'خيار',lvl:6,cost:36,h:6,sell:45,kind:'g:4fa83a:pod'},
+    {id:'cactus',name:'صبّار',lvl:6,cost:60,h:10,sell:69,kind:'g:4f9a5a:leaf'},
+    {id:'mushroom',name:'فطر',lvl:8,cost:75,h:8,sell:84,kind:'g:e8dcc0:bush'},
+    {id:'coffee',name:'شجرة بن',lvl:8,cost:110,h:6,sell:117,kind:'g:8a4a2a:bush'},
+    {id:'cactusf',name:'صبّار مزهر',lvl:9,cost:125,h:12,sell:137,kind:'g:e05a8a:bush'},
+    {id:'lavender',name:'خزامى',lvl:12,cost:45,h:6,sell:51,kind:'g:9a6ae0:leaf'},
+    {id:'rice',name:'أرز',lvl:15,cost:95,h:14,sell:110,kind:'g:c8d24a:leaf'},
+    {id:'sugarcane',name:'قصب السكر',lvl:22,cost:105,h:12,sell:120,kind:'g:7ac24a:leaf'},
+    {id:'watermelon',name:'بطيخ',lvl:29,cost:185,h:9,sell:199,kind:'g:3a9a3a:vine'},
+    {id:'fava',name:'فول',lvl:30,cost:370,h:14,sell:383,kind:'g:8ac04a:pod'},
+    {id:'leek',name:'كراث',lvl:30,cost:350,h:16,sell:365,kind:'g:9ad86a:leaf'},
+    {id:'sunflower',name:'عبّاد الشمس',lvl:31,cost:215,h:15,sell:231,kind:'g:f2c02a:bush'},
+    {id:'tulip',name:'توليب',lvl:31,cost:215,h:15,sell:231,kind:'g:e0402a:leaf'},
+    {id:'lettuce',name:'خس',lvl:35,cost:160,h:8,sell:170,kind:'g:8fe05a:leaf'},
+    {id:'tea',name:'شاي',lvl:38,cost:110,h:12,sell:126,kind:'g:4a8a3a:leaf'},
+    {id:'date',name:'تمر',lvl:43,cost:160,h:18,sell:180,kind:'g:9a5a2a:bush'},
+    {id:'pepper',name:'فلفل أحمر',lvl:60,cost:740,h:14,sell:765,kind:'g:e2362a:pod'}
+  ];
+  function scale(){ var s=(window.__hf&&__hf.S)?__hf.S():null; return (s && s.tms===60)?60:1; }
+  function apply(){
+    var f=scale();
+    if(!window.__mzAB){ window.__mzAB={}; if(typeof ANIMALS!=='undefined') ANIMALS.forEach(function(a){ window.__mzAB[a.id]=a.every; }); }
+    if(typeof CROPS!=='undefined'){
+      CROPS.length=0;
+      SPEC.forEach(function(c){
+        var o={id:c.id,name:c.name,cat:'',lvl:c.lvl,cost:c.cost,time:Math.round(c.h*3600/f),sell:c.sell,xp:Math.max(1,Math.round(c.h/2)),kind:c.kind};
+        CROPS.push(o); if(typeof CROP!=='undefined') CROP[o.id]=o;
+      });
+    }
+    if(typeof ANIMALS!=='undefined'){ ANIMALS.forEach(function(a){ var b=window.__mzAB[a.id]; if(b) a.every=Math.max(1,Math.round(b/f)); }); }
+    if(typeof DECOR!=='undefined'){ DECOR.forEach(function(d){ if(d.every) d.every=Math.max(1,Math.round(d.every/f)); }); }
+  }
+  window.__mzApplySpeed=apply;
+  try{ apply(); }catch(e){}
+  if(window.openSettings && !window.__mzSetWrap){
+    window.__mzSetWrap=1;
+    var orig=window.openSettings;
+    window.openSettings=function(){
+      orig.apply(this,arguments);
+      try{
+        var d=document.querySelector('.dlg'); if(!d) return;
+        var host=d.querySelector('.set'); if(!host) return;
+        var cur=scale();
+        var box=document.createElement('div'); box.id='mzSpeed';
+        box.innerHTML='<h3>سرعة الوقت</h3>'+
+          '<div class="lg"><button class="buy '+(cur===1?'':'gray')+'" data-tms="1">الوقت الحقيقي</button>'+
+          '<button class="buy '+(cur===60?'':'gray')+'" data-tms="60">سريع للاختبار ×٦٠</button></div>'+
+          '<div class="src" style="padding:2px 2px 8px">الحقيقي = وقت الاسبيك بالظبط (قمح ١٢ ساعة). السريع بيقسم كل وقت على ٦٠ عشان تجرب دورة محصول بسرعة.</div>';
+        var anchor=Array.prototype.slice.call(host.querySelectorAll('h3')).filter(function(h){return h.textContent.indexOf('بياناتك')>=0;})[0];
+        if(anchor){ host.insertBefore(box,anchor); } else { host.appendChild(box); }
+        box.querySelectorAll('[data-tms]').forEach(function(b){
+          b.onclick=function(){
+            var v=+b.getAttribute('data-tms');
+            var S=__hf.S(); S.tms=v; try{ save(); }catch(e){}
+            apply(); openSettings();
+            try{ toast(v===60?'الوقت بقى سريع ×٦٠':'الوقت بقى حقيقي'); }catch(e){}
+          };
+        });
+      }catch(e){}
+    };
+  }
+  try{
+    var st=document.createElement('style'); st.id='mzNbrFix';
+    st.textContent='#nbr .nb span{font-size:11px!important;letter-spacing:0}#nbr .nb{padding-bottom:3px!important}';
+    document.head.appendChild(st);
+  }catch(e){}
+  return 'spec11 '+SPEC.length;
+})()
+
+/* stage 11b: show growth time in hours when it is long (spec vocabulary) */
+(function(){
+  if(window.__mzHours) return 'already';
+  window.__mzHours=1;
+  function fix(){
+    try{
+      var ps=document.querySelectorAll('.dlg .card p');
+      for(var i=0;i<ps.length;i++){
+        var t=ps[i].textContent, m=t.match(/^تنمو في (\d+) د/);
+        if(!m) continue;
+        var mm=+m[1]; if(mm<60) continue;
+        var h=mm/60, s=(Math.round(h*10)/10);
+        ps[i].textContent=t.replace(/^تنمو في \d+ د( و \d+ ث)?/,'تنمو في '+s+' ساعة');
+      }
+    }catch(e){}
+  }
+  if(window.openMarket && !window.__mzOMWrap){
+    window.__mzOMWrap=1;
+    var om=window.openMarket;
+    window.openMarket=function(){ om.apply(this,arguments); setTimeout(fix,30); };
+  }
+  return 'hours';
+})()
