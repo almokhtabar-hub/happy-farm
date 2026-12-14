@@ -1,4 +1,4 @@
-/* MZ build 73a 2026-12-14T14:29Z */
+/* MZ build 73b 2026-12-14T14:31Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6520,4 +6520,81 @@
   paint(); setTimeout(paint,400); setTimeout(paint,1500); setTimeout(paint,3000);
   window.__mzStage76=1;
   return 'ok76';
+})();
+
+;
+/* stage77: cow v2 - flat wide muzzle, soft 3D shading, four visible legs, drooping ears, bigger */
+(function(){
+  if(window.__mzStage77) return 'already';
+  function mkCow(){
+    var W=250,H=185,c=document.createElement('canvas'); c.width=W; c.height=H; var g=c.getContext('2d');
+    g.lineJoin='round'; g.lineCap='round';
+    var OUT='#4e3117';
+    function E(x,y,rx,ry,col,st,lw,rot){ g.beginPath(); g.ellipse(x,y,rx,ry,rot||0,0,7); g.fillStyle=col; g.fill(); if(st){g.strokeStyle=st;g.lineWidth=lw||2;g.stroke();} }
+    function gr(x0,y0,x1,y1,c0,c1){ var q=g.createLinearGradient(x0,y0,x1,y1); q.addColorStop(0,c0); q.addColorStop(1,c1); return q; }
+    // ground shadow
+    g.globalAlpha=.20; E(122,172,80,9,'#241505'); g.globalAlpha=1;
+    // legs (four, clearly below body)
+    var legs=[[68,118],[92,120],[146,120],[170,118]];
+    for(var i=0;i<legs.length;i++){
+      var x=legs[i][0], y=legs[i][1], far=(i===1||i===3);
+      var col = far? gr(x,y,x,164,'#8a5a30','#6d451f') : gr(x,y,x,164,'#a5703f','#82552b');
+      g.beginPath(); g.moveTo(x-7,y); g.lineTo(x+7,y); g.lineTo(x+6,162); g.lineTo(x-6,162); g.closePath();
+      g.fillStyle=col; g.fill(); g.strokeStyle=OUT; g.lineWidth=1.8; g.stroke();
+      g.beginPath(); g.moveTo(x-7,156); g.lineTo(x+7,156); g.lineTo(x+7,164); g.lineTo(x-7,164); g.closePath();
+      g.fillStyle='#33200e'; g.fill();
+    }
+    // tail
+    g.beginPath(); g.moveTo(48,86); g.quadraticCurveTo(24,98,30,132); g.strokeStyle='#8a5a30'; g.lineWidth=6; g.stroke();
+    E(30,138,7,10,'#43290f',OUT,1.6);
+    // body with vertical shading
+    g.beginPath(); g.ellipse(106,98,64,42,0,0,7);
+    g.fillStyle=gr(0,56,0,140,'#c08a52','#7c4f28'); g.fill();
+    g.strokeStyle=OUT; g.lineWidth=2.4; g.stroke();
+    // white patches (soft)
+    g.save(); g.beginPath(); g.ellipse(106,98,62,40,0,0,7); g.clip();
+    g.globalAlpha=.97; E(80,82,23,15,'#f7f1e6'); E(130,112,26,15,'#f7f1e6'); E(148,72,15,11,'#f7f1e6'); g.globalAlpha=1;
+    // belly shade
+    g.globalAlpha=.30; g.beginPath(); g.ellipse(106,126,54,16,0,0,7); g.fillStyle='#3a2410'; g.fill(); g.globalAlpha=1;
+    // top light
+    g.globalAlpha=.22; g.beginPath(); g.ellipse(100,70,46,12,0,0,7); g.fillStyle='#ffe6c2'; g.fill(); g.globalAlpha=1;
+    g.restore();
+    // head
+    g.beginPath(); g.ellipse(176,86,35,32,0,0,7); g.fillStyle=gr(150,52,176,120,'#c08a52','#8a5a30'); g.fill();
+    g.strokeStyle=OUT; g.lineWidth=2.4; g.stroke();
+    // flat wide muzzle
+    g.beginPath(); g.ellipse(190,102,26,13,0,0,7); g.fillStyle=gr(0,90,0,116,'#f0c3b4','#d99e90'); g.fill();
+    g.strokeStyle='#a8746a'; g.lineWidth=1.6; g.stroke();
+    E(183,100,3,3.6,'#8a4a48'); E(198,100,3,3.6,'#8a4a48');
+    g.beginPath(); g.moveTo(182,110); g.quadraticCurveTo(190,114,198,110); g.strokeStyle='#a8746a'; g.lineWidth=1.8; g.stroke();
+    // eyes
+    E(164,74,9.5,10.5,'#ffffff',OUT,1.8); E(184,72,9,10,'#ffffff',OUT,1.8);
+    E(166,75,4.8,5.4,'#231206'); E(186,73,4.6,5.2,'#231206');
+    E(167.6,72.8,1.8,2,'#ffffff'); E(187.6,70.8,1.7,1.9,'#ffffff');
+    g.strokeStyle='#4e3117'; g.lineWidth=2;
+    g.beginPath(); g.moveTo(156,62); g.quadraticCurveTo(164,58,172,62); g.stroke();
+    g.beginPath(); g.moveTo(178,60); g.quadraticCurveTo(185,57,192,61); g.stroke();
+    // drooping ears
+    g.save(); g.translate(150,92); g.rotate(1.15); E(0,0,17,8,'#a06a3c',OUT,2); g.restore();
+    g.save(); g.translate(200,78); g.rotate(1.35); E(0,0,16,8,'#a06a3c',OUT,2); g.restore();
+    // horns
+    g.beginPath(); g.moveTo(158,60); g.quadraticCurveTo(152,44,163,42); g.strokeStyle='#ecdfc4'; g.lineWidth=6.5; g.stroke();
+    g.beginPath(); g.moveTo(190,54); g.quadraticCurveTo(197,40,206,46); g.strokeStyle='#ecdfc4'; g.lineWidth=6.5; g.stroke();
+    // forehead tuft
+    E(176,56,11,7,'#a06a3c',OUT,1.6);
+    var im=new Image(); im.src=c.toDataURL('image/png'); return im;
+  }
+  function paint(){
+    try{
+      if(typeof IMGS!=='undefined'&&IMGS){ if(!window.__mzCow2) window.__mzCow2=mkCow(); if(IMGS.cow!==window.__mzCow2) IMGS.cow=window.__mzCow2; }
+      if(typeof window.imgB==='function'&&!window.imgB.__mz2){
+        var o=window.imgB;
+        var wf=function(n,cx,by,w){ if(n==='cow') w=w*2.0; return o.call(this,n,cx,by,w); };
+        wf.__mz2=1; window.imgB=wf;
+      }
+    }catch(e){ window.__mzErr5=String(e&&e.message||e); }
+  }
+  paint(); setTimeout(paint,400); setTimeout(paint,1500); setTimeout(paint,3000);
+  window.__mzStage77=1;
+  return 'ok77';
 })();
