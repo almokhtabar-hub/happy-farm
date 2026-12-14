@@ -1,4 +1,4 @@
-/* MZ build 74b 2026-12-14T14:46Z */
+/* MZ build 74c 2026-12-14T14:49Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6623,7 +6623,7 @@
 /* stage79: draw the repainted cow directly through the canvas (bypass broken IMGS table) */
 (function(){
   if(window.__mzStage79) return 'already';
-  var F=2.9;
+  var F=1.9;
   function paint(){
     try{
       var img=window.__mzCow2;
