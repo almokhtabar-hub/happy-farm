@@ -2510,3 +2510,50 @@
   window.__mzDecorPos=function(){ return (S.decor||[]).map(function(o){ return {id:o.id,x:o.x,y:o.y}; }); };
   return 'decor19';
 })();
+
+;
+
+/* stage 20: no-truncation pass — shorten card text that clips in the store */
+(function(){
+  if(window.__mzText20) return 'already';
+  window.__mzText20=1;
+  var SHORT_ANIMAL={angora:'وبر',buffalo:'حليب جاموس',ostrich:'ريش',alpaca:'صوف',camel:'حليب جمل'};
+  var SHORT_BUILD={mill:'بتطحن القمح',bakery:'بتخبز عيش بلدي',apiary:'بتعمل عسل',kitchen:'بتطبخ أكل',store:'بتبيع المحصول'};
+  function tstr(sec){
+    if(sec%60===0) return (sec/60)+' دقيقة';
+    if(sec<60) return sec+' ث';
+    var m=sec/60;
+    if(Math.abs(m-1.5)<0.01) return 'دقيقة ونص';
+    if(Math.abs(m-1.25)<0.01) return 'دقيقة وربع';
+    return Math.round(m)+' دقيقة';
+  }
+  function apply(){
+    try{
+      if(typeof ANIMALS!=='undefined') ANIMALS.forEach(function(a){
+        if(!a.t) return;
+        var key=String(a.id||'');
+        var nm=SHORT_ANIMAL[key]||(a.pn||a.name||'');
+        var d=nm+' كل '+tstr(a.t);
+        if(d.length>18) d='منتج كل '+tstr(a.t);
+        a.desc=d;
+      });
+    }catch(e){}
+    try{
+      if(typeof BUILDS!=='undefined') BUILDS.forEach(function(b){
+        if(SHORT_BUILD[b.id]){ b.desc=SHORT_BUILD[b.id]; return; }
+        if(!b.recipes||!b.recipes[0]||!b.recipes[0].time) return;
+        b.desc='إنتاجه كل '+tstr(b.recipes[0].time);
+      });
+    }catch(e){}
+  }
+  apply();
+  window.__mzTextApply=apply;
+  try{
+    if(window.openMarket && !window.__mzTextWrap){
+      window.__mzTextWrap=1;
+      var om=window.openMarket;
+      window.openMarket=function(){ var r=om.apply(this,arguments); setTimeout(function(){ try{apply()}catch(e){} },20); return r; };
+    }
+  }catch(e){}
+  return 'text20';
+})();
