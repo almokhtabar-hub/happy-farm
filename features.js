@@ -2669,3 +2669,43 @@
   try{ document.addEventListener('click', function(){ setTimeout(apply,150); setTimeout(apply,600); }, true); }catch(e){}
   return 'fit22';
 })();
+
+;
+
+/* stage 23: animal cards show the right price and the right currency */
+(function(){
+  if(window.__mzPrice23) return 'already';
+  window.__mzPrice23=1;
+  function fix(){
+    try{
+      if(typeof ANIMALS==='undefined') return;
+      var byName={};
+      ANIMALS.forEach(function(a){ if(a && a.name) byName[a.name]=a; });
+      var cards=[].slice.call(document.querySelectorAll('.card'));
+      cards.forEach(function(c){
+        if(!c.getBoundingClientRect().width) return;
+        var h=c.querySelector('h4'), b=c.querySelector('button.buy');
+        if(!h||!b) return;
+        var a=byName[(h.textContent||'').trim()];
+        if(!a || typeof a.cost!=='number') return;
+        if(a.cur==='gold'){
+          b.innerHTML='شراء <svg viewBox="0 0 34 38" style="width:13px;height:15px;vertical-align:-3px;margin:0 2px"><use href="#i-gold"/></svg>'+a.cost;
+        } else {
+          b.innerHTML='ابني <svg viewBox="0 0 24 24" style="width:13px;height:13px;vertical-align:-2px;margin:0 2px"><use href="#i-coin1"/></svg>'+a.cost;
+        }
+      });
+    }catch(e){}
+  }
+  window.__mzPriceFix=fix;
+  fix();
+  setTimeout(fix,400);
+  try{
+    if(window.openMarket && !window.__mzPriceWrap){
+      window.__mzPriceWrap=1;
+      var om=window.openMarket;
+      window.openMarket=function(){ var r=om.apply(this,arguments); setTimeout(fix,90); setTimeout(fix,500); return r; };
+    }
+  }catch(e){}
+  try{ document.addEventListener('click', function(){ setTimeout(fix,160); setTimeout(fix,600); }, true); }catch(e){}
+  return 'price23';
+})();
