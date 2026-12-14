@@ -1,4 +1,4 @@
-/* MZ build 69a 2026-12-14T11:05Z */
+/* MZ build 70a 2026-12-14T11:11Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6207,4 +6207,62 @@
   try{ window.dirty=true; }catch(e){}
   try{ frame(performance.now()); }catch(e){}
   return 'ok70';
+})();
+/* stage71: coin pops on harvest and animal collection, drawn in world space */
+(function(){
+  if(window.__mzStage71) return 'already';
+  if(typeof window.frame!=='function') return 'noframe';
+  var coins=[];
+  window.__mzCoins=function(wx,wy,n){
+    n=n||7;
+    for(var i=0;i<n;i++){
+      coins.push({x:wx+(Math.random()-.5)*16, y:wy-6, vx:(Math.random()-.5)*46, vy:-70-Math.random()*70, t:0, life:.85+Math.random()*.35, r:4.6+Math.random()*1.6, sp:Math.random()*6.28});
+    }
+    if(coins.length>90) coins.splice(0,coins.length-90);
+  };
+  function drawCoin(g,x,y,r,sp){
+    var w=Math.abs(Math.cos(sp))*r+r*.35;
+    var gr=g.createRadialGradient(x-w*.3,y-r*.35,r*.1,x,y,r*1.15);
+    gr.addColorStop(0,'#fff6b0'); gr.addColorStop(.5,'#ffd23a'); gr.addColorStop(1,'#c88a08');
+    g.fillStyle=gr; g.beginPath(); g.ellipse(x,y,w,r,0,0,6.2832); g.fill();
+    g.strokeStyle='rgba(120,72,0,.55)'; g.lineWidth=.9; g.stroke();
+    if(w>r*.55){ g.fillStyle='rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(x-w*.22,y-r*.30,w*.22,r*.26,0,0,6.2832); g.fill(); }
+  }
+  var _frame=window.frame;
+  window.frame=function(ts){
+    _frame(ts);
+    if(!coins.length) return;
+    var dt=1/60;
+    try{
+      ctx.save();
+      ctx.translate(W/2,H/2); ctx.scale(cam.s,cam.s); ctx.translate(-cam.x,-cam.y);
+      for(var i=coins.length-1;i>=0;i--){
+        var c=coins[i]; c.t+=dt; c.vy+=210*dt; c.x+=c.vx*dt; c.y+=c.vy*dt;
+        if(c.t>c.life){ coins.splice(i,1); continue; }
+        ctx.globalAlpha=Math.min(1,(c.life-c.t)*2.6);
+        drawCoin(ctx,c.x,c.y,c.r,c.sp+c.t*11);
+      }
+      ctx.globalAlpha=1; ctx.restore();
+    }catch(e){ coins.length=0; }
+  };
+  var _harvest=window.harvestAt;
+  if(typeof _harvest==='function'){
+    window.harvestAt=function(i,bulk){
+      var ok=_harvest.apply(this,arguments);
+      if(ok!==false){ try{ var t=plotXY(i), p=iso(t[0]+.5,t[1]+.5); window.__mzCoins(p[0],p[1],8); }catch(e){} }
+      return ok;
+    };
+  }
+  var _collect=window.animalCollect;
+  if(typeof _collect==='function'){
+    window.animalCollect=function(k,q){
+      var ok=_collect.apply(this,arguments);
+      if(ok!==false){ try{ var a=S.animals[k], p=iso(a.x,a.y); window.__mzCoins(p[0],p[1]-14,6); }catch(e){} }
+      return ok;
+    };
+  }
+  window.__mzStage71=1;
+  try{ window.dirty=true; }catch(e){}
+  try{ frame(performance.now()); }catch(e){}
+  return 'ok71';
 })();
