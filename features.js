@@ -2949,10 +2949,10 @@
     }
     return {r:r,dpr:dpr};
   }
-  function sxy(p){ return [(p[0]-cam.x)*cam.s+W/2, (p[1]-cam.y)*cam.s+H/2]; }
-  function quad(i){
+  function sxy(p,r){ return [r.left+((p[0]-cam.x)*cam.s+W/2)*(r.width/W), r.top+((p[1]-cam.y)*cam.s+H/2)*(r.height/H)]; }
+  function quad(i,r){
     var t=plotXY(i), tx=t[0], ty=t[1];
-    return [sxy(iso(tx,ty)), sxy(iso(tx+1,ty)), sxy(iso(tx+1,ty+1)), sxy(iso(tx,ty+1))];
+    return [sxy(iso(tx,ty),r), sxy(iso(tx+1,ty),r), sxy(iso(tx+1,ty+1),r), sxy(iso(tx,ty+1),r)];
   }
   function qpath(g,q){ g.beginPath(); g.moveTo(q[0][0],q[0][1]); g.lineTo(q[1][0],q[1][1]); g.lineTo(q[2][0],q[2][1]); g.lineTo(q[3][0],q[3][1]); g.closePath(); }
   function at(q,u,v){
@@ -3093,7 +3093,7 @@
         if(!p.open) return;
         if(!p.bad && !p.dead) return;
         if(!p.dead && !p.crop) return;
-        var q=quad(i);
+        var q=quad(i,r);
         if(q[0][0]<-120||q[2][0]>r.width+120||q[0][1]<-120||q[2][1]>r.height+120) return;
         if(p.dead){ withered(ctx,q,t); return; }
         if(p.bad==='dry') dry(ctx,q,t);
