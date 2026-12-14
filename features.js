@@ -1,4 +1,4 @@
-/* MZ build 78b 2026-12-14T16:11Z */
+/* MZ build 78c 2026-12-14T16:16Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -7080,7 +7080,14 @@
 /* stage88b (89): record cow click boxes in real canvas pixels so the milk click lands */
 (function(){
   if(window.__mzStage89) return 'already';
-  var cv=document.querySelector('#cv'); if(!cv) return 'nocv';
+  window.__mzStage89=1;
+  var iv=setInterval(function(){
+    var cv0=document.querySelector('#cv');
+    if(!cv0) return;
+    clearInterval(iv);
+    try{ boot(cv0); }catch(e){ window.__mzErr89boot=String(e&&e.message||e); }
+  },200);
+  function boot(cv){
   var c2=cv.getContext('2d');
   function px(m,x,y){return {x:m.a*x+m.c*y+m.e, y:m.b*x+m.d*y+m.f};}
   function patch(){
@@ -7143,8 +7150,8 @@
     }catch(err){window.__mzErr89c=String(err&&err.message||err);}
   },true);
   setInterval(patch,150);patch();
-  window.__mzStage89=1;
   return 'ok89';
+  }
 })();
 
 /* stage88: cow walks to the pen trough and eats there; milking gives milk into storage */
