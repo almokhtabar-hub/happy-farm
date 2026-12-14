@@ -1,4 +1,4 @@
-/* MZ build 74a 2026-12-14T14:40Z */
+/* MZ build 74b 2026-12-14T14:46Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6618,4 +6618,32 @@
   paint(); setTimeout(paint,500); setTimeout(paint,2000); setTimeout(paint,4000);
   window.__mzStage78=1;
   return 'ok78';
+})();
+
+/* stage79: draw the repainted cow directly through the canvas (bypass broken IMGS table) */
+(function(){
+  if(window.__mzStage79) return 'already';
+  var F=2.9;
+  function paint(){
+    try{
+      var img=window.__mzCow2;
+      if(!img||!img.naturalWidth) return;
+      var cv=document.querySelector('#cv'); if(!cv) return;
+      var c2=cv.getContext('2d');
+      var o=window.imgB;
+      if(typeof o!=='function'||o.__mz79) return;
+      var wf=function(n,cx,by,w){
+        if(n==='cow'){
+          var ww=w*F, hh=ww*img.naturalHeight/img.naturalWidth;
+          try{ c2.drawImage(img,cx-ww/2,by-hh,ww,hh); }catch(e){ window.__mzErr9=String(e&&e.message||e); }
+          return;
+        }
+        return o.apply(this,arguments);
+      };
+      wf.__mz79=1; window.imgB=wf;
+    }catch(e){ window.__mzErr9=String(e&&e.message||e); }
+  }
+  paint(); setTimeout(paint,600); setTimeout(paint,2500); setTimeout(paint,5000);
+  window.__mzStage79=1;
+  return 'ok79';
 })();
