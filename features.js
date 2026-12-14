@@ -3092,3 +3092,20 @@
   document.addEventListener('click',function(){setTimeout(scrub,150)},true);
   setTimeout(scrub,300);
 })();
+
+;
+/* stage 28: keep the emoji badge layer hidden for good (painted art replaces it) */
+(function(){
+  if(window.__mzNoEmoji28) return;
+  window.__mzNoEmoji28=1;
+  try{
+    var st=document.createElement('style');
+    st.id='mz-noemoji';
+    st.textContent='#mz-tend-layer,#mz-tend-layer *{display:none!important}';
+    (document.head||document.documentElement).appendChild(st);
+  }catch(e){}
+  function hide(){ var e=document.getElementById('mz-tend-layer'); if(e&&e.style.display!=='none'){ e.style.display='none'; } }
+  setInterval(hide,400);
+  ['pointerdown','click','touchstart'].forEach(function(t){ document.addEventListener(t,function(){ setTimeout(hide,80); },true); });
+  setTimeout(hide,200);
+})();
