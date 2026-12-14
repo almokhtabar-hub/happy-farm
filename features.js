@@ -2099,3 +2099,50 @@
   try{ if(document.querySelector('.dlg .set')) fix(); }catch(e){}
   return 'set12';
 })();
+
+;
+
+/* stage 13: store cards — compact hours + one fixed card structure */
+(function(){
+  if(window.__mzCard13) return 'already';
+  window.__mzCard13=1;
+  try{
+    var st=document.createElement('style'); st.id='mzCardCss';
+    st.textContent=[
+      '#ov .dlg .grid .card{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;height:196px!important;min-height:196px!important;padding:7px 5px 6px!important;box-sizing:border-box!important;overflow:hidden!important}',
+      '#ov .dlg .grid .card>canvas{flex:0 0 auto!important}',
+      '#ov .dlg .grid .card>h4{flex:0 0 auto!important;height:19px!important;line-height:19px!important;margin:4px 0 1px!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:13px!important}',
+      '#ov .dlg .grid .card>.lv{flex:0 0 auto!important;height:15px!important;line-height:15px!important;font-size:10.5px!important;margin:0!important}',
+      '#ov .dlg .grid .card>p{flex:0 0 auto!important;height:16px!important;line-height:16px!important;margin:1px 0 0!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:11px!important}',
+      '#ov .dlg .grid .card>button.buy{flex:0 0 auto!important;margin-top:auto!important;height:30px!important;min-height:30px!important;padding:0 4px!important;font-size:11.5px!important;width:100%!important}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }catch(e){}
+  function fmtT(mm){
+    if(mm<60) return mm+' دقيقة';
+    var h=mm/60, r=Math.round(h*10)/10;
+    if(r===Math.round(r)) return Math.round(r)+' ساعة';
+    return r+' ساعة';
+  }
+  function fix(){
+    try{
+      var d=document.querySelector('#ov .dlg'); if(!d) return;
+      var cards=d.querySelectorAll('.grid .card');
+      for(var i=0;i<cards.length;i++){
+        var ps=cards[i].querySelectorAll('p');
+        for(var j=0;j<ps.length;j++){
+          var t=ps[j].textContent||'';
+          var m=t.match(/تنمو في (\d+) د\b/);
+          if(m){ ps[j].textContent=t.replace(m[0],'تنمو في '+fmtT(+m[1])); }
+        }
+      }
+    }catch(e){}
+  }
+  window.__mzCardFix=fix;
+  if(window.openMarket && !window.__mzCardWrap){
+    window.__mzCardWrap=1;
+    var om=window.openMarket;
+    window.openMarket=function(){ var r=om.apply(this,arguments); setTimeout(fix,25); return r; };
+  }
+  return 'cards13';
+})();
