@@ -1,4 +1,4 @@
-/* MZ build 66b 2026-12-14T10:14Z */
+/* MZ build 67a 2026-12-14T10:16Z */
 /* MZ build 40d 2026-12-14T06:53Z */
 /* ================================================================
    المزاريظة — المزارع v5 (مرسوم باليد على مرجع FarmVille)
@@ -6081,13 +6081,6 @@
     return cv;
   }
   try{ IMGS.tree_apple=makeTree('apple'); IMGS.tree_orange=makeTree('orange'); IMGS.tree_blossom=makeTree('blossom'); }catch(e){}
-  try{
-    if(typeof scenery!=='undefined' && !window.__mzTreeSeed){
-      var P=[[-1,1],[1.5,-1.6],[4,-2.2],[6.5,-2.6],[9,-2],[11.5,-1.4],[13.2,0.5],[13.5,3],[13.6,6.5],[13.4,9.5],[11,13.4],[8,13.8],[5,13.6],[2,13.2],[-0.6,12.6],[-1.2,4],[-1.4,7],[-1.2,10]];
-      for(var i=0;i<P.length;i++) scenery.push({k:'tree',v:i%3,x:P[i][0],y:P[i][1]});
-      window.__mzTreeSeed=1;
-    }
-  }catch(e){}
   window.__mzStage68=1;
   try{ window.dirty=true; }catch(e){}
   try{ frame(performance.now()); }catch(e){}
