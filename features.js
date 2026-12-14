@@ -2557,3 +2557,69 @@
   }catch(e){}
   return 'text20';
 })();
+
+;
+
+/* stage 21: store card fit pass — no truncated text on any card */
+(function(){
+  if(window.__mzFit21) return 'already';
+  window.__mzFit21=1;
+  var ANI={
+    'ثور فرنسي':'لحم كل دقيقة ونص',
+    'بقرة هولندية':'لبن كل دقيقة',
+    'أرنب أنجورا':'وبر كل دقيقة ونص',
+    'جاموس':'حليب كل دقيقة وربع',
+    'خروف':'صوف كل دقيقة ونص',
+    'طاووس':'ريش كل دقيقة ونص',
+    'نعامة سوداء':'ريش كل دقيقة ونص',
+    'كبش الأضحية':'لحم ضأن كل دقيقتين',
+    'غزال':'لحم غزال كل 3 دقايق',
+    'ألبكة بيضاء':'صوف كل دقيقة ونص',
+    'جمل بني':'حليب جمل كل دقيقة ونص',
+    'خلية نحل طنّان':'عسل كل 20 ثانية',
+    'بقر صحراوي':'لبن كل 40 ثانية'
+  };
+  var DEC={
+    'شجرة تفاح':'تفاح كل دقيقتين ونص',
+    'شجرة برتقان':'برتقان كل 3 دقايق',
+    'شجرة زينة وردي':'شجرة زينة بزهور',
+    'شجرة زينة':'شجرة خضرا للزينة',
+    'حديقة ورد':'ورد بألوان مختلفة',
+    'خلية زينة':'زينة على شكل خلية',
+    'بالة قش':'بالة قش للمزرعة',
+    'نافورة':'نافورة مية حجر',
+    'بالون':'بالون في السما'
+  };
+  var BUILDNAME={'عصّارة قصب السكر':'عصّارة قصب','آلة صنع الشاي':'آلة شاي','معمل المربى':'معمل مربى'};
+  function fits(el){ return el.scrollWidth <= el.clientWidth + 1; }
+  function shrink(el){
+    var fs=parseFloat(getComputedStyle(el).fontSize)||11;
+    while(!fits(el) && fs>8.5){ fs-=0.5; el.style.fontSize=fs+'px'; }
+  }
+  function apply(){
+    var cards=[].slice.call(document.querySelectorAll('.card'));
+    cards.forEach(function(c){
+      if(!c.getBoundingClientRect().width) return;
+      var h=c.querySelector('h4');
+      var name=h?(h.textContent||'').trim():'';
+      if(BUILDNAME[name]){ h.textContent=BUILDNAME[name]; name=BUILDNAME[name]; }
+      var ps=[].slice.call(c.querySelectorAll('p'));
+      if(ANI[name] && ps.length){ ps[ps.length-1].textContent=ANI[name]; }
+      else if(DEC[name] && ps.length){ ps[0].textContent=DEC[name]; }
+      if(h && !fits(h)) shrink(h);
+      ps.forEach(function(p){ if(!fits(p)) shrink(p); });
+    });
+  }
+  window.__mzFit=apply;
+  apply();
+  setTimeout(apply, 400);
+  try{
+    if(window.openMarket && !window.__mzFitWrap){
+      window.__mzFitWrap=1;
+      var om=window.openMarket;
+      window.openMarket=function(){ var r=om.apply(this,arguments); setTimeout(apply,60); setTimeout(apply,400); return r; };
+    }
+  }catch(e){}
+  try{ document.addEventListener('click', function(){ setTimeout(apply,120); setTimeout(apply,400); }, true); }catch(e){}
+  return 'fit21';
+})();
