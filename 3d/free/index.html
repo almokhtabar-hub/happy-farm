@@ -1965,7 +1965,7 @@ const FREE = (() => {
     return S.daily;
   }
   const xpNeed = lv => 25 + 25 * lv;              // لفل ٢ بعد ٧٠ XP = حصادتين وبيعة أو تلاتة
-  const xpFor = { pick: 2, sell: 4, craft: 6, build: 15 };
+  const xpFor = { pick: 2, sell: 4, craft: 6, build: 15, daily: 12 };
   const landFor = lv => Math.min(14, 4 + Math.floor(lv * 0.9)); // خلية لكل لفلة تقريبًا
 
   let S = { lv: 1, xp: 0, cash: 0, built: [], sold: 0, done: 0 };
@@ -2000,6 +2000,20 @@ const FREE = (() => {
     if (k === 'pick') FREE.addXP('pick');
     else if (k === 'sell') {
       FREE.addXP('sell');
+      try {
+        const dl = FREE.daily();
+        if (dl && !dl.done && d && d.want === dl.p) {
+          dl.got += (d.n || 1);
+          if (dl.got >= dl.n) {
+            dl.done = true;
+            const W = window.__g.W, bonus = Math.round(((typeof P !== 'undefined' && P[dl.p] && P[dl.p].v) || 5) * dl.n * 1.3);
+            if (W && W.pay) W.pay(bonus, W.pl.x, 1, W.pl.z);
+            FREE.addXP('daily');
+            try { window.__g.toast('طلبية اليوم! +' + bonus); } catch (e) { }
+          }
+          FREE.save(); chip();
+        }
+      } catch (e) { }
     }
     else if (k === 'unlock') { FREE.addXP('build'); grow(); }
   };
@@ -2021,6 +2035,15 @@ const FREE = (() => {
   window.__grow = grow;
   // شريط اللفل بدل شريط المرحلة
   let lastLv = 0;
+  function chip() {
+    let e = document.getElementById('frdaily');
+    if (!e) { e = document.createElement('div'); e.id = 'frdaily'; e.style.cssText = 'position:fixed;top:112px;left:50%;transform:translateX(-50%);background:#c9344a;color:#fff;border-radius:12px;padding:1px 12px 4px;font:400 15px/1.45 Lalezar,sans-serif;z-index:3;pointer-events:none;box-shadow:0 2px 0 #0003'; document.body.appendChild(e); }
+    let d = null; try { d = FREE.daily(); } catch (er) { }
+    if (!d) { e.style.display = 'none'; return; }
+    const nm = (typeof P !== 'undefined' && P[d.p]) ? P[d.p].n : d.p;
+    e.textContent = d.done ? 'طلبية اليوم خلصت ✓' : 'طلبية اليوم: ' + nm + ' ' + ar(d.got) + ' من ' + ar(d.n);
+    e.style.display = (window.__g && window.__g.mode === 'play') ? 'block' : 'none';
+  }
   function hud() {
     const g = window.__g; if (!g || g.mode !== 'play') return;
     const nm = $('gname'), bar = $('gbar'); if (!nm || !bar) return;
@@ -2029,6 +2052,7 @@ const FREE = (() => {
     const label = 'لفلة ' + ar(FREE.S.lv) + ' · ' + ar(FREE.S.xp) + ' من ' + ar(need);
     if (nm.textContent !== label) nm.textContent = label;
     bar.style.width = pct + '%';
+    chip();
     if (FREE.S.lv !== lastLv) {
       if (lastLv && FREE.S.lv > lastLv) { try { g.toast('لفلة ' + ar(FREE.S.lv) + '!'); } catch (e) { } }
       lastLv = FREE.S.lv;
@@ -2036,7 +2060,7 @@ const FREE = (() => {
   }
   setInterval(hud, 700);
   FREE.onLevel.push(() => { grow(); hud(); });
-  window.__free = { hud, grow };
+  window.__free = { hud, grow, chip };
 })();
 
 </script>
