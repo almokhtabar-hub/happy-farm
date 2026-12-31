@@ -1587,7 +1587,7 @@ const doneN = s => Object.keys(s.lv).filter(n => n <= NL).length, // الفرع 
   mallOpen = () => doneN(S) >= MOPEN, lvOpen = n => isMall(n) ? mallOpen() && (n === NL + 1 || !!S.lv[n - 1]) : n <= nextLv(), nextMall = () => { let n = NL + 1; while (n < NT && S.lv[n]) n++; return n; }, slot = n => isMall(n) ? 'curM' : 'cur', lvName = n => isMall(n) ? 'مول التجمع ' + ar(n - NL) : 'المرحلة ' + ar(n),
   starSum = s => Object.values(s.lv).reduce((a, l) => a + l.s, 0) + Object.keys(s.ach).length * ACH_STARS;
 const spent = s => { let v = 0; for (const k in UPS) for (let i = 0; i < s.up[k]; i++) v += upCost(i); for (const k of SKINS) if (s.skins.includes(k.id)) v += k.c; return v; };
-const wallet = () => starSum(S) - spent(S), nextLv = () => Math.min(NL, doneN(S) + 1);
+const wallet = () => starSum(S) - spent(S) + (+(window.__bonus) || 0), nextLv = () => Math.min(NL, doneN(S) + 1);
 // دمج نسختين حفظ: الأعلى دايمًا بيكسب، ومفيش حفظ بيمسح تقدّم أكبر منه
 function mergeInto(a, o) {
   if ((o.ep || 0) !== (a.ep || 0)) { if ((o.ep || 0) > (a.ep || 0)) { for (const k in a) delete a[k]; Object.assign(a, o); return true; } return false; } // اللاعب مسح تقدّمه بنفسه
@@ -1758,7 +1758,7 @@ function settings() {
   $('dwipe').onclick = e => { if (e.target.dataset.ok) { const ep = (S.ep || 0) + 1; S = fresh(); S.ep = ep; Snd.on.snd = Snd.on.mus = true; Snd.apply(); persist(true); closeDlg(); goHome(); } else { e.target.dataset.ok = 1; e.target.textContent = 'هيتمسح كله. دوس تاني للتأكيد'; } };
 }
 function drawMap() {
-  $('mstars').innerHTML = STAR(1) + ar(Object.values(S.lv).reduce((a, l) => a + l.s, 0)) + ' من ' + ar(NT * 3); const nx = nextLv();
+  $('mstars').innerHTML = STAR(1) + ar(Object.values(S.lv).reduce((a, l) => a + l.s, 0) + (+(window.__bonus) || 0)) + ' من ' + ar(NT * 3); const nx = nextLv();
   const nm = nextMall(), order = REGIONS.map((_, i) => i).filter(i => i !== MALL); order.splice(2, 0, MALL); // الفرع بعد الإقليم اللي فيه المرحلة ١٠
   $('mapb').innerHTML = order.map(ri => REGIONS[ri]).map(r => `<div class="reg" style="background:${r.c}"${r.id === 'mall' ? ' id="rmall"' : ''}><h3>${r.n}</h3><p>${r.d}</p>${r.id === 'mall' && !mallOpen() ? `<p class="lock">بيفتح بعد المرحلة ${ar(MOPEN)}</p></div>` : `<div class="lv">${[...Array(r.len)].map((_, j) => { const n = r.a + j, l = S.lv[n], op = lvOpen(n), sh = isMall(n) ? n - NL : n; return `<button data-n="${n}" aria-label="${lvName(n)}${op ? '' : ' مقفولة'}" class="${(n === nx || op && n === nm) && !l ? 'now' : ''}" aria-disabled="${!op}">${op ? ar(sh) : LOCK}${l ? `<span class="st3">${[1, 2, 3].map(i => STAR(i <= l.s)).join('')}</span>` : ''}</button>`; }).join('')}</div></div>`}`).join('');
   const c = $('mapb').querySelector(`.now[data-n="${nx}"]`); if (c && nx > 8) c.scrollIntoView({ block: 'center' });
@@ -1937,11 +1937,281 @@ function boot() {
   Snd.on.snd = S.snd; Snd.on.mus = S.mus; resize(); let ok = false; try { ok = Eng.init($('gl')); } catch (e) { console.error(e); } if (!ok) { $('load').textContent = 'المتصفح ده مش بيدعم الرسم ثلاثي الأبعاد (WebGL2). جرّب متصفح أحدث.'; return; }
   makeIcons(); $('cashic').getContext('2d').drawImage(icons.cash, 0, 0, 96, 96); goHome(); $('load').remove(); addEventListener('resize', () => { zoomFit(); }); requestAnimationFrame(frame);
 }
-window.__g = { get W() { return W; }, get S() { return S; }, set S(v) { S = v; }, play, tick, goHome, show, Eng, get mode() { return mode; } };
+window.__g = { get W() { return W; }, get S() { return S; }, set S(v) { S = v; }, play, tick, goHome, show, Eng, toast, starSum, wallet, persist, get mode() { return mode; } };
 const fonts = document.fonts ? Promise.race([Promise.all([document.fonts.load('400 30px Lalezar', 'المزاريظة'), document.fonts.load('700 16px "Baloo Bhaijaan 2"', 'المزاريظة')]), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve();
 fonts.catch(() => { }).then(() => setTimeout(boot, 30));
 }
 
+
+/* ==== account.js ==== */
+// حساب اللاعب والأصحاب — على نفس مشروع Firebase بتاع اللعبة القديمة (almazareta-farm)
+// الحساب: اسم + كود (ID). الأصحاب: طلبات في مجموعة requests. النجوم: رصيد على السجل + كود شحن.
+const ACC = (() => {
+  const KEY = 'AIzaSyAUyHo_JHG6LsUTgfwksHhkIBb-wIpaUqA', PROJ = 'almazareta-farm';
+  const FS = `https://firestore.googleapis.com/v1/projects/${PROJ}/databases/(default)/documents`;
+  const LS = 'mz3d-auth-1', LC = 'mz3d-code-1';
+  const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const REDEEM = { 'MAZARITA1000': 1000 };            // أكواد الشحن: الكود → عدد النجوم
+  let auth = null, me = null, ready = false, mode = 'off', diag = '';
+  const listeners = [];
+  const on = f => { listeners.push(f); if (ready) f(); };
+  const fire = () => listeners.forEach(f => { try { f(); } catch (e) { } });
+
+  // ---------- Firestore REST ----------
+  const enc = o => { const f = {}; for (const k in o) { const v = o[k]; if (v === null || v === undefined) continue; f[k] = typeof v === 'number' ? { integerValue: String(Math.round(v)) } : typeof v === 'boolean' ? { booleanValue: v } : { stringValue: String(v) }; } return f; };
+  const dec = v => v.stringValue !== undefined ? v.stringValue : v.integerValue !== undefined ? +v.integerValue : v.doubleValue !== undefined ? v.doubleValue : v.booleanValue !== undefined ? v.booleanValue : v.mapValue ? decMap(v.mapValue) : v.arrayValue ? (v.arrayValue.values || []).map(dec) : null;
+  const decMap = mv => { const o = {}; for (const k in (mv.fields || {})) o[k] = dec(mv.fields[k]); return o; };
+  const tok = () => auth && auth.idToken;
+  async function rest(url, opt = {}) {
+    const r = await fetch(url, { ...opt, headers: { 'Content-Type': 'application/json', ...(tok() ? { Authorization: 'Bearer ' + tok() } : {}), ...(opt.headers || {}) } });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && auth && auth.refreshToken) { await refresh(); return rest(url, opt); }
+    return { ok: r.ok, status: r.status, j };
+  }
+  const getDoc = async p => { const r = await rest(`${FS}/${p}`); return r.ok ? decMap({ fields: r.j.fields || {} }) : null; };
+  const patch = async (p, o) => { const mask = Object.keys(o).map(k => 'updateMask.fieldPaths=' + k).join('&'); const r = await rest(`${FS}/${p}?${mask}`, { method: 'PATCH', body: JSON.stringify({ fields: enc(o) }) }); return r.ok; };
+  const create = async (col, id, o) => { const r = await rest(`${FS}/${col}?documentId=${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ fields: enc(o) }) }); return r.ok; };
+  const del = async p => { const r = await rest(`${FS}/${p}`, { method: 'DELETE' }); return r.ok; };
+  async function query(col, filters, order, limit) {
+    const sq = { from: [{ collectionId: col }], limit: limit || 30 };
+    if (filters && filters.length) sq.where = filters.length === 1 ? filters[0] : { compositeFilter: { op: 'AND', filters } };
+    if (order) sq.orderBy = [{ field: { fieldPath: order }, direction: 'DESCENDING' }];
+    const r = await rest(`${FS}:runQuery`, { method: 'POST', body: JSON.stringify({ structuredQuery: sq }) });
+    if (!r.ok) return [];
+    return (r.j || []).filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), ...decMap({ fields: x.document.fields || {} }) }));
+  }
+  const where = (field, v) => ({ fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: { stringValue: String(v) } } });
+
+  // ---------- الدخول ----------
+  const saveAuth = () => { try { localStorage.setItem(LS, JSON.stringify(auth)); } catch (e) { } };
+  async function refresh() {
+    try { const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: auth.refreshToken }) }).then(x => x.json()); if (r.id_token) { auth = { idToken: r.id_token, refreshToken: r.refresh_token, uid: r.user_id }; saveAuth(); return true; } } catch (e) { }
+    return false;
+  }
+  async function signIn() {
+    try { const a = JSON.parse(localStorage.getItem(LS) || 'null'); if (a && a.refreshToken) { auth = a; if (await refresh()) return true; } } catch (e) { }
+    try { const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) }).then(x => x.json()); if (r.idToken) { auth = { idToken: r.idToken, refreshToken: r.refreshToken, uid: r.localId }; saveAuth(); return true; } } catch (e) { }
+    return false;
+  }
+
+  // ---------- الحساب ----------
+  const genCode = () => Array.from({ length: 6 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
+  const norm = c => String(c || '').trim().toUpperCase().replace(/[^A-Z2-9]/g, '');
+  async function load() {
+    const p = await getDoc(`profiles/${auth.uid}`);
+    if (p && p.code) { me = { code: p.code, name: p.name || '', stars: p.stars || 0, level: p.level || 1, bonus: p.bonus || 0, s3: p.s3, red: p.red }; mode = 'own'; localStorage.setItem(LC, p.code); return; }
+    me = null; mode = 'new';
+  }
+  async function createAccount(name) {
+    let code = null;
+    for (let i = 0; i < 8; i++) { const c = genCode(); if (await create('codes', c, { uid: auth.uid })) { code = c; break; } }
+    if (!code) return false;
+    me = { code, name, stars: 0, level: 1, bonus: 0 };
+    const ok = await patch(`profiles/${auth.uid}`, { code, name, level: 1, stars: 0, farm: 'المزاريظة', ts: Date.now() });
+    if (!ok) return false;
+    localStorage.setItem(LC, code); mode = 'own'; return true;
+  }
+  const save = async o => { Object.assign(me, o); return patch(`profiles/${auth.uid}`, { ...o, ts: Date.now() }); };
+  const rename = name => save({ name });
+
+  // البحث بالكود: أحدث سجل شايل الكود ده
+  async function byCode(code) {
+    code = norm(code); if (!code) return null;
+    const list = await query('profiles', [where('code', code)], 'ts', 1);
+    if (list.length) return { ...list[0], uid: list[0].id };
+    const c = await getDoc(`codes/${code}`); if (!c || !c.uid) return null;
+    const p = await getDoc(`profiles/${c.uid}`); return p ? { ...p, uid: c.uid } : null;
+  }
+  // استرجاع على جهاز تاني: الكود بيفتح المزرعة، والجهاز الجديد يبقى أحدث نسخة
+  async function restore(code) {
+    const a = await byCode(code); if (!a) return 'الكود ده مش موجود';
+    if (a.s3) { try { localStorage.setItem('almazareta-3d-1', a.s3); } catch (e) { } }
+    const ok = await patch(`profiles/${auth.uid}`, { code: a.code || norm(code), name: a.name || '', level: a.level || 1, stars: a.stars || 0, farm: 'المزاريظة', s3: a.s3 || '', ts: Date.now() });
+    if (!ok) return 'مش عارف أستعيد الحساب دلوقتي';
+    localStorage.setItem(LC, a.code || norm(code));
+    return 'ok';
+  }
+  // كود شحن النجوم
+  async function redeem(raw) {
+    const c = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+    const amount = REDEEM[c];
+    if (!amount) return { ok: false, msg: 'الكود غلط' };
+    if (me && me.red && String(me.red).split(',').includes(c)) return { ok: false, msg: 'الكود ده اتشحن قبل كده' };
+    const red = [...String((me && me.red) || '').split(',').filter(Boolean), c].join(',');
+    const bonus = (me.bonus || 0) + amount;
+    const ok = await save({ bonus, red });
+    if (!ok) return { ok: false, msg: 'مش عارف أشحن دلوقتي، جرب تاني' };
+    return { ok: true, msg: 'اتشحن ' + amount + ' نجمة', bonus };
+  }
+
+  // ---------- الأصحاب ----------
+  const other = r => r.from === auth.uid ? r.to : r.from;
+  async function graph() {
+    const a = await query('requests', [where('from', auth.uid)], 't', 60);
+    const b = await query('requests', [where('to', auth.uid)], 't', 60);
+    const all = [...a, ...b];
+    return {
+      friends: all.filter(r => r.status === 'accepted').map(r => ({ uid: other(r), id: r.id })),
+      inc: b.filter(r => r.status === 'pending'),
+      out: a.filter(r => r.status === 'pending'),
+    };
+  }
+  async function addFriend(code) {
+    code = norm(code);
+    if (!code || code.length < 6) return 'اكتب الكود كامل (٦ حروف)';
+    if (me && code === me.code) return 'ده كودك انت';
+    const a = await byCode(code);
+    if (!a) return 'الكود ده مش موجود';
+    if (a.uid === auth.uid) return 'ده كودك انت';
+    const g = await graph();
+    if (g.friends.some(f => f.uid === a.uid)) return 'انتو أصحاب بالفعل';
+    const inc = g.inc.find(r => r.from === a.uid);
+    if (inc) { const ok = await patch(`requests/${inc.id}`, { status: 'accepted' }); return ok ? 'بقيتوا أصحاب' : 'حصلت مشكلة، جرب تاني'; }
+    const ok = await create('requests', `${auth.uid}_${a.uid}`, { from: auth.uid, to: a.uid, fromName: (me && me.name) || '', status: 'pending', t: Date.now() });
+    return ok ? 'اتبعت الطلب — أول ما يقبل هتشوفه' : 'حصلت مشكلة، جرب تاني';
+  }
+  async function answer(id, ok) { return ok ? patch(`requests/${id}`, { status: 'accepted' }) : del(`requests/${id}`); }
+
+  async function init() {
+    try {
+      const ok = await signIn(); if (!ok) { diag = 'signin-false'; mode = 'off'; ready = true; fire(); return; }
+      await load(); ready = true; fire();
+    } catch (e) { diag = 'init:' + (e && e.message); mode = 'off'; ready = true; fire(); }
+  }
+  return { init, on, get diag() { return diag; }, get me() { return me; }, get ready() { return ready; }, get mode() { return mode; }, get auth() { return auth; }, get uid() { return auth && auth.uid; }, createAccount, rename, save, redeem, addFriend, answer, graph, byCode, restore, norm, getDoc, REDEEM };
+})();
+
+// ---------- الشاشات ----------
+(() => {
+  const $ = i => document.getElementById(i), AR = '٠١٢٣٤٥٦٧٨٩';
+  const ar = n => String(Math.round(n || 0)).replace(/\d/g, d => AR[d]);
+  const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
+  const INP = 'width:100%;min-height:52px;border:3px solid var(--cream2);border-radius:16px;background:#fff;color:var(--ink);font:700 19px/1.4 "Baloo Bhaijaan 2",sans-serif;text-align:center;padding:0 12px;user-select:text;-webkit-user-select:text;touch-action:auto';
+  const BACK = '<button class="ic" data-back aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>';
+  let built = false, tab = 'acc';
+
+  const show = id => { ['home', 'map', 'shop', 'acc', 'frd'].forEach(k => { const e = $(k); if (e) e.hidden = k !== id; }); };
+  const toast = t => { try { window.__g.toast(t); } catch (e) { } };
+
+  function sheet(id, title) {
+    const s = el('section', 'scr sheet'); s.id = id; s.hidden = true;
+    s.innerHTML = `<header>${BACK}<h2>${title}</h2><span class="stars" id="${id}st"></span><i class="kh"></i></header>`;
+    const b = el('div', 'body'), w = el('div', 'wrap'); w.id = id + 'b';
+    b.appendChild(w); s.appendChild(b);
+    s.querySelector('[data-back]').onclick = () => show('home');
+    document.body.appendChild(s); return w;
+  }
+  const grid = () => { const g = el('div', ''); g.style.cssText = 'display:grid;gap:10px;padding:4px 14px 28px'; return g; };
+  const card = h => { const d = el('div', '', h); d.style.cssText = 'background:#fff;border-radius:18px;padding:10px 14px 12px;font-weight:500;font-size:15px;line-height:1.45'; return d; };
+  const inp = (ph, max) => { const i = el('input'); i.placeholder = ph; i.maxLength = max || 20; i.style.cssText = INP; return i; };
+
+  function build() {
+    if (built) return; built = true;
+    const menu = document.querySelector('#home .menu');
+    const row = el('div', 'two');
+    const b1 = el('button', 'btn blue', 'حسابي'), b2 = el('button', 'btn green', 'أصحابي');
+    b1.id = 'bacc'; b2.id = 'bfrd'; row.appendChild(b1); row.appendChild(b2); menu.appendChild(row);
+    b1.onclick = () => { show('acc'); drawAcc(); };
+    b2.onclick = () => { show('frd'); drawFrd(); };
+    sheet('acc', 'حسابي'); sheet('frd', 'أصحابي');
+  }
+
+  function drawAcc() {
+    const w = $('accb'); if (!w) return; w.innerHTML = '';
+    if (!ACC.ready) { const g = grid(); g.appendChild(card('بوصّل بالحساب…')); w.appendChild(g); return; }
+    if (ACC.mode === 'off') { const g = grid(); g.appendChild(card('مفيش نت دلوقتي. اللعبة شغالة عادي، والحساب هيتوصل أول ما النت يرجع.')); w.appendChild(g); return; }
+    const g = grid();
+    if (!ACC.me) {
+      g.appendChild(card('<b style="font:400 22px Lalezar">اعمل حسابك</b>اكتب اسمك، وهتاخد كود (ID) تديه لأصحابك وزمايلك.'));
+      const n = inp('اسمك في اللعبة', 20), b = el('button', 'btn', 'اعمل الحساب');
+      b.onclick = async () => { const v = (n.value || '').trim().slice(0, 20); if (!v) return toast('اكتب اسمك'); b.setAttribute('aria-disabled', 'true'); const ok = await ACC.createAccount(v); b.removeAttribute('aria-disabled'); if (ok) { window.__bonus = ACC.me.bonus || 0; drawAcc(); toast('اتعمل حسابك'); } else toast('مش عارف أعمل الحساب دلوقتي'); };
+      g.appendChild(n); g.appendChild(b); w.appendChild(g); return;
+    }
+    const me = ACC.me;
+    const head = card(`<b style="font:400 22px Lalezar">${me.name || 'لاعب'}</b>الكود بتاعك — ديه لأصحابك وزمايلك`);
+    const codeBox = el('div', '', `<span style="font:400 34px/1.2 Lalezar,sans-serif;letter-spacing:4px">${me.code || '—'}</span>`);
+    codeBox.style.cssText = 'background:#fff;border-radius:18px;padding:12px;text-align:center';
+    const copy = el('button', 'btn', 'انسخ الكود');
+    copy.onclick = () => { const t = me.code || ''; const done = () => toast('اتنسخ'); if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => { }); else done(); };
+    const stars = card(`<b style="font:400 22px Lalezar">${ar(window.__g ? window.__g.wallet() : 0)} نجمة</b>الرصيد على حسابك، والنجوم بتتحفظ مع المزرعة`);
+    g.appendChild(head); g.appendChild(codeBox); g.appendChild(copy); g.appendChild(stars);
+
+    const rn = inp('كود الشحن', 24); rn.id = 'accrn';
+    const rb = el('button', 'btn green', 'اشحن النجوم');
+    rb.onclick = async () => { const r = await ACC.redeem(rn.value); toast(r.msg); if (r.ok) { window.__bonus = r.bonus; rn.value = ''; drawAcc(); } };
+    g.appendChild(card('<b style="font:400 20px Lalezar">عندك كود شحن؟</b>اكتبه هنا ونجومه تتحط على حسابك'));
+    g.appendChild(rn); g.appendChild(rb);
+
+    const ren = el('button', 'btn sm blue', 'غيّر الاسم');
+    ren.onclick = async () => { const v = prompt('الاسم الجديد', me.name || ''); if (!v) return; if (await ACC.rename(v.trim().slice(0, 20))) { drawAcc(); toast('اتغيّر'); } };
+    const rc = el('button', 'btn sm green', 'افتح حساب بكود على الجهاز ده');
+    rc.onclick = async () => { const c = prompt('اكتب الكود'); if (!c) return; const r = await ACC.restore(c); if (r === 'ok') { toast('اتفتح — جاري إعادة التحميل'); setTimeout(() => location.reload(), 700); } else toast(r); };
+    g.appendChild(ren); g.appendChild(rc);
+    w.appendChild(g);
+  }
+
+  async function drawFrd() {
+    const w = $('frdb'); if (!w) return; w.innerHTML = '';
+    const g = grid();
+    if (!ACC.me) { g.appendChild(card('اعمل حسابك الأول من «حسابي»، وبعدها تقدر تضيف أصحابك بالكود.')); w.appendChild(g); return; }
+    g.appendChild(card('<b style="font:400 20px Lalezar">ضيف صاحب بالكود</b>خد الكود من صاحبك أو زميلك وحطه هنا'));
+    const n = inp('كود صاحبك', 8), b = el('button', 'btn', 'ضيف صاحب');
+    b.onclick = async () => { const r = await ACC.addFriend(n.value); toast(r); n.value = ''; drawFrd(); };
+    g.appendChild(n); g.appendChild(b); w.appendChild(g);
+    let gr; try { gr = await ACC.graph(); } catch (e) { gr = { friends: [], inc: [], out: [] }; }
+    if (gr.inc.length) {
+      const box = card('<b style="font:400 20px Lalezar">طلبات جاية</b>');
+      for (const r of gr.inc) {
+        const nm = r.fromName || 'لاعب';
+        const row = el('div', '', `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px"><span>${nm}</span></div>`);
+        const ok = el('button', 'btn sm green', 'موافق'), no = el('button', 'btn sm red', 'لا');
+        ok.onclick = async () => { await ACC.answer(r.id, true); toast('بقيتوا أصحاب'); drawFrd(); };
+        no.onclick = async () => { await ACC.answer(r.id, false); drawFrd(); };
+        const btns = el('div', ''); btns.style.cssText = 'display:flex;gap:8px;justify-content:flex-start;margin-top:6px';
+        btns.appendChild(ok); btns.appendChild(no); row.appendChild(btns); box.appendChild(row);
+      }
+      g.appendChild(box);
+    }
+    if (gr.out.length) g.appendChild(card(`<b style="font:400 20px Lalezar">${ar(gr.out.length)} طلب مستني موافقة</b>لسه محدش قبل`));
+    const list = card(gr.friends.length ? '<b style="font:400 20px Lalezar">أصحابي</b>دوس على أي واحد تشوف مزرعته' : '<b style="font:400 20px Lalezar">لسه مفيش أصحاب</b>ابعت كودك لصاحبك، أو حط كوده فوق');
+    for (const f of gr.friends) {
+      const p = await ACC.byCode('') || null;
+      const pr = await ACC.getDoc(`profiles/${f.uid}`) || {};
+      const row = el('button', '', `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%"><span style="font:400 21px Lalezar">${pr.name || 'لاعب'}</span><span style="font:400 16px Lalezar;color:#7b6c57">⭐ ${ar(pr.stars || 0)} · مستوى ${ar(pr.level || 1)}</span></div>`);
+      row.style.cssText = 'background:var(--cream);border-radius:14px;padding:9px 12px;margin-top:8px;width:100%;box-shadow:inset 0 -3px 0 var(--cream2)';
+      row.onclick = () => visit(pr);
+      list.appendChild(row);
+    }
+    g.appendChild(list); w.appendChild(g);
+  }
+
+  function visit(pr) {
+    let stages = 0, name = pr.name || 'لاعب';
+    try { const s = JSON.parse(pr.s3 || '{}'); stages = Object.keys(s.lv || {}).length; } catch (e) { }
+    const m = el('div', 'modal'); m.style.zIndex = 9;
+    const box = el('div', 'box', `<div class="hd"><h2>${name}</h2></div><div class="in">
+      <div style="font:700 17px/1.6 'Baloo Bhaijaan 2',sans-serif">الكود: <b style="font:400 22px Lalezar;letter-spacing:2px">${pr.code || '—'}</b></div>
+      <div style="font:700 17px/1.6 'Baloo Bhaijaan 2',sans-serif">المستوى: ${ar(pr.level || 1)} · النجوم: ⭐ ${ar(pr.stars || 0)}</div>
+      <div style="font:700 17px/1.6 'Baloo Bhaijaan 2',sans-serif">خلّص ${ar(stages)} مرحلة</div>
+      <div style="font:500 14px/1.5 'Baloo Bhaijaan 2',sans-serif;color:#7b6c57">مزرعته محفوظة على السيرفر باسمه</div>
+      <button class="btn" id="vclose">تمام</button></div>`);
+    m.appendChild(box); document.body.appendChild(m);
+    box.querySelector('#vclose').onclick = () => m.remove();
+    m.onclick = e => { if (e.target === m) m.remove(); };
+  }
+
+  const sync = () => { const g = window.__g; if (!g || !ACC.me) return; try { ACC.save({ stars: g.starSum(), level: (g.W && g.W.n) || 1, s3: JSON.stringify(g.S) }); } catch (e) { } };
+  const boot = () => {
+    build();
+    ACC.init().then(() => {
+      window.__bonus = (ACC.me && ACC.me.bonus) || 0;
+      drawAcc(); setInterval(sync, 45000);
+      addEventListener('pagehide', sync); document.addEventListener('visibilitychange', () => { if (document.hidden) sync(); });
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 300);
+  window.__acc = { show, drawAcc, drawFrd };
+})();
 
 </script>
 </body>
