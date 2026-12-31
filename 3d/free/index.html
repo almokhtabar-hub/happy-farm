@@ -1954,6 +1954,16 @@ const FREE = (() => {
     ['cotton', 11, 3000], ['hib', 11, 3400], ['fig', 12, 3800], ['guava', 12, 4200], ['pom', 13, 4700],
     ['ful', 13, 5200], ['corn', 14, 5800], ['peach', 14, 6400], ['grape', 15, 7000], ['watermelon', 15, 7800],
   ].filter(s => typeof P !== 'undefined' && P[s[0]]);
+  const dayKey = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  function daily() {
+    const k = dayKey();
+    if (!S.daily || S.daily.day !== k) {
+      const pool = unlocked().filter(s => P[s[0]] && P[s[0]].v);
+      const q = pool.length ? pool[k % pool.length] : ST[0];
+      S.daily = { day: k, p: q[0], n: 6 + Math.min(16, S.lv * 2), got: 0, done: false }; save();
+    }
+    return S.daily;
+  }
   const xpNeed = lv => 25 + 25 * lv;              // لفل ٢ بعد ٧٠ XP = حصادتين وبيعة أو تلاتة
   const xpFor = { pick: 2, sell: 4, craft: 6, build: 15 };
   const landFor = lv => Math.min(14, 4 + Math.floor(lv * 0.9)); // خلية لكل لفلة تقريبًا
@@ -1976,7 +1986,7 @@ const FREE = (() => {
   const costsFor = () => unlocked().map(s => s[2]);
   const productsFor = () => unlocked().map(s => s[0]);
   const cellsFor = () => (typeof CELLS !== 'undefined' ? CELLS[0] : []).slice(0, landFor(S.lv));
-  return { get S() { return S; }, save, addXP, onLevel, unlocked, nextUnlock, stepsFor, costsFor, productsFor, cellsFor, xpNeed, xpFor, landFor, ST };
+  return { get S() { return S; }, save, addXP, onLevel, unlocked, nextUnlock, stepsFor, costsFor, productsFor, cellsFor, xpNeed, xpFor, landFor, ST, daily };
 })();
 
 // ---------- تشغيل المود الحر ----------
@@ -1988,7 +1998,9 @@ const FREE = (() => {
     ofx(k, d);
     if (Date.now() - (window.__freeT || 0) < 2500) return;   // مش بنحسب اللي بيحصل وانت بتفتح
     if (k === 'pick') FREE.addXP('pick');
-    else if (k === 'sell') FREE.addXP('sell');
+    else if (k === 'sell') {
+      FREE.addXP('sell');
+    }
     else if (k === 'unlock') { FREE.addXP('build'); grow(); }
   };
   // توسيع الأرض والمحطات مع اللفل
