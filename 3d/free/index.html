@@ -2014,7 +2014,7 @@ const FREE = (() => {
     const nm = $('gname'), bar = $('gbar'); if (!nm || !bar) return;
     const st3 = $('gstars'); if (st3 && st3.style.display !== 'none') st3.style.display = 'none';
     const need = FREE.xpNeed(FREE.S.lv), pct = Math.max(0, Math.min(100, FREE.S.xp / need * 100));
-    const label = 'لفلة ' + ar(FREE.S.lv) + ' · ' + ar(FREE.S.xp) + '/' + ar(need);
+    const label = 'لفلة ' + ar(FREE.S.lv) + ' · ' + ar(FREE.S.xp) + ' من ' + ar(need);
     if (nm.textContent !== label) nm.textContent = label;
     bar.style.width = pct + '%';
     if (FREE.S.lv !== lastLv) {
