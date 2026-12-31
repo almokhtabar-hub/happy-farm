@@ -1999,7 +1999,7 @@ const ACC = (() => {
   const norm = c => String(c || '').trim().toUpperCase().replace(/[^A-Z2-9]/g, '');
   async function load() {
     const p = await getDoc(`profiles/${auth.uid}`);
-    if (p && p.code) { me = { code: p.code, name: p.name || '', stars: p.stars || 0, level: p.level || 1, bonus: p.bonus || 0, s3: p.s3, red: p.red }; mode = 'own'; localStorage.setItem(LC, p.code); return; }
+    if (p && p.code) { me = { code: p.code, name: p.name || '', stars: p.stars || 0, level: p.level || 1, bonus: p.bonus || 0, s3: p.s3, red: p.red, ts: p.ts }; mode = 'own'; localStorage.setItem(LC, p.code); return; }
     me = null; mode = 'new';
   }
   async function createAccount(name) {
@@ -2072,10 +2072,27 @@ const ACC = (() => {
   }
   async function answer(id, ok) { return ok ? patch(`requests/${id}`, { status: 'accepted' }) : del(`requests/${id}`); }
 
+  // دمج الأجهزة: كل جهاز بيكتب على سجله هو، والقاعدة بتاخد أحدث نسخة بنفس الكود
+  async function adoptNewest() {
+    if (!me || !me.code) return false;
+    try {
+      const newest = await byCode(me.code);
+      if (!newest || newest.uid === auth.uid) return false;
+      const mineTs = +(me.ts || 0), theirs = +(newest.ts || 0);
+      if (theirs > mineTs + 60000) {
+        try { if (newest.s3) localStorage.setItem('almazareta-3d-1', newest.s3); } catch (e) { }
+        await patch(`profiles/${auth.uid}`, { code: me.code, name: newest.name || me.name, level: newest.level || me.level, stars: newest.stars || 0, bonus: newest.bonus || 0, s3: newest.s3 || '', red: newest.red || '', ts: Date.now() });
+        return true;
+      }
+    } catch (e) { }
+    return false;
+  }
   async function init() {
     try {
       const ok = await signIn(); if (!ok) { diag = 'signin-false'; mode = 'off'; ready = true; fire(); return; }
-      await load(); ready = true; fire();
+      await load();
+      if (me && me.code) { const adopted = await adoptNewest(); if (adopted) { location.reload(); return; } }
+      ready = true; fire();
     } catch (e) { diag = 'init:' + (e && e.message); mode = 'off'; ready = true; fire(); }
   }
   return { init, on, get diag() { return diag; }, get me() { return me; }, get ready() { return ready; }, get mode() { return mode; }, get auth() { return auth; }, get uid() { return auth && auth.uid; }, createAccount, rename, save, redeem, addFriend, answer, graph, byCode, restore, norm, getDoc, REDEEM };
