@@ -1955,7 +1955,7 @@ const FREE = (() => {
     ['ful', 13, 5200], ['corn', 14, 5800], ['peach', 14, 6400], ['grape', 15, 7000], ['watermelon', 15, 7800],
   ].filter(s => typeof P !== 'undefined' && P[s[0]]);
   const xpNeed = lv => 25 + 25 * lv;              // لفل ٢ بعد ٧٠ XP = حصادتين وبيعة أو تلاتة
-  const xpFor = { pick: 1, sell: 3, craft: 4, build: 12 };
+  const xpFor = { pick: 2, sell: 4, craft: 6, build: 15 };
   const landFor = lv => Math.min(14, 4 + Math.floor(lv * 0.9)); // خلية لكل لفلة تقريبًا
 
   let S = { lv: 1, xp: 0, cash: 0, built: [], sold: 0, done: 0 };
