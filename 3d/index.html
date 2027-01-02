@@ -2217,7 +2217,16 @@ const ACC = (() => {
     m.onclick = e => { if (e.target === m) m.remove(); };
   }
 
-  const sync = () => { const g = window.__g; if (!g || !ACC.me) return; try { ACC.save({ stars: g.starSum(), level: (g.W && g.W.n) || 1, s3: JSON.stringify(g.S) }); } catch (e) { } };
+  const sync = () => {
+    if (!ACC.me) return;
+    try {
+      const raw = localStorage.getItem('almazareta-3d-1'); if (!raw) return;
+      const s = JSON.parse(raw);
+      const stars = Object.values(s.lv || {}).reduce((a, l) => a + ((l && l.s) || 0), 0) + Object.keys(s.ach || {}).length * 2;
+      const lvl = (window.__g && window.__g.W && window.__g.W.n) || 1;
+      ACC.save({ stars, level: lvl, s3: raw });
+    } catch (e) { }
+  };
   const boot = () => {
     build();
     ACC.init().then(() => {
