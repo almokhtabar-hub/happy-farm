@@ -1992,13 +1992,16 @@ const ACC = (() => {
   const patch = async (p, o) => { const mask = Object.keys(o).map(k => 'updateMask.fieldPaths=' + k).join('&'); const r = await rest(`${FS}/${p}?${mask}`, { method: 'PATCH', body: JSON.stringify({ fields: enc(o) }) }); return r.ok; };
   const create = async (col, id, o) => { const r = await rest(`${FS}/${col}?documentId=${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ fields: enc(o) }) }); return r.ok; };
   const del = async p => { const r = await rest(`${FS}/${p}`, { method: 'DELETE' }); return r.ok; };
+  // الترتيب بيتعمل هنا في الكود مش في السيرفر: orderBy مع فلتر محتاج إندكس مركّب في Firestore،
+  // ولو الإندكس مش موجود الاستعلام بيرجع 400 ويفضل فاضي — ده اللي كان بيمنع قائمة الأصحاب من الظهور
   async function query(col, filters, order, limit) {
-    const sq = { from: [{ collectionId: col }], limit: limit || 30 };
+    const sq = { from: [{ collectionId: col }], limit: Math.max(limit || 30, 20) };
     if (filters && filters.length) sq.where = filters.length === 1 ? filters[0] : { compositeFilter: { op: 'AND', filters } };
-    if (order) sq.orderBy = [{ field: { fieldPath: order }, direction: 'DESCENDING' }];
     const r = await rest(`${FS}:runQuery`, { method: 'POST', body: JSON.stringify({ structuredQuery: sq }) });
     if (!r.ok) return [];
-    return (r.j || []).filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), ...decMap({ fields: x.document.fields || {} }) }));
+    const rows = (r.j || []).filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), ...decMap({ fields: x.document.fields || {} }) }));
+    if (order) rows.sort((a, b) => (+b[order] || 0) - (+a[order] || 0));
+    return rows;
   }
   const where = (field, v) => ({ fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: { stringValue: String(v) } } });
 
