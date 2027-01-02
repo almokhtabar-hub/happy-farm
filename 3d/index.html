@@ -85,6 +85,12 @@ h1,h2,h3,p{margin:0}
 @media(min-width:700px){.goal{margin-top:-46px}.logo h1{font-size:112px}}
 @media(max-height:620px){#dogc{display:none}.modal{padding:14px 18px}.logo h1{font-size:60px}.menu .btn.big{min-height:58px;font-size:29px}#home{padding-top:14px}}
 
+#ordbar{display:flex;gap:6px;flex-wrap:wrap;margin-inline-end:auto;margin-inline-start:6px;padding-top:2px;max-width:62vw}
+#ordbar .oc{display:flex;align-items:center;gap:4px;height:34px;padding:0 11px 2px 5px;border-radius:17px;background:#3a2015e8;box-shadow:inset 0 0 0 2px #ffffff33;color:#fff;font:400 18px/1 var(--ttl);font-variant-numeric:tabular-nums}
+#ordbar .oc img{width:27px;height:27px;margin-block:-3px}
+#ordbar .oc span{font-size:14px;color:#ffe08a}
+#ordbar .oc.cart{background:#6b4310ee}
+#ordbar .oc.ord{background:#4d2a63ee}
 
 </style>
 </head>
@@ -96,6 +102,7 @@ h1,h2,h3,p{margin:0}
 <div id="hud" hidden="">
   <div class="top">
     <div class="cash" id="cash"><canvas id="cashic" width="96" height="96"></canvas><span id="cashv">٠</span></div>
+    <div id="ordbar"></div>
     <button class="ic" id="bpause" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"></path></svg></button>
   </div>
   <div class="goal"><div class="r"><span id="gname"></span><span class="st3" id="gstars"></span></div><div class="bar"><i id="gbar"></i></div></div>
@@ -778,8 +785,8 @@ class World {
     if (!e.stack.length) return false; const y = .9 + e.stack.length * .25; let p;
     if (Math.abs(e.x) < 3.3 && e.z < 0 && e.z > -2.3) { p = this.take(e, q => q in this.stock && this.stock[q] < this.mcap); if (p) { this.stock[p]++; this.fx('fly', { p, a: [e.x, y, e.z], b: this.shelf(p) }); if (e.me) this.fx('drop', { n: e.stack.length }); return true; } }
     for (const s of this.st) if (s && s.k === 'mac' && (e.x - s.x + 1.8) ** 2 + (e.z - s.z - 1.9) ** 2 < 1.7) { p = this.take(e, q => q in s.in && s.in[q] < s.cap); if (p) { s.in[p]++; this.fx('fly', { p, a: [e.x, y, e.z], b: [s.x - 1.8, .5, s.z + 1.9] }); if (e.me) this.fx('drop', { n: e.stack.length }); return true; } }
-    if (e.me) for (const q of this.pads) if (q.o && d2(e, q) < 3.6) { const need = z => q.o.find(x => x.p === z && x.got < x.n); p = this.take(e, need); if (p) { need(p).got++; this.paid[q.i] = q.o.map(x => x.got); this.fx('fly', { p, a: [e.x, y, e.z], b: [q.x, .3, q.z] }); this.fx('drop', { n: e.stack.length }); if (q.o.every(x => x.got >= x.n)) { this.meta.tot.ord = (this.meta.tot.ord || 0) + 1; this.pay(q.o.reduce((a, x) => a + x.n * this.price(x.p) * 1.3, 0), q.x, 1.5, q.z); this.apply(q.i); } return true; } }
-    if (e.me && this.cart && this.cart.st === 1 && d2(e, { x: this.cart.x, z: 4.5 }) < 3.4) { const c = this.cart; p = this.take(e, q => q === c.p && c.got < c.n); if (p) { c.got++; c.left = Math.min(CART_WAIT + this.pk.cart, c.left + CART_ADD); c.add = this.t; this.fx('fly', { p, a: [e.x, y, e.z], b: [c.x + 1, 1.2, 6] }); this.fx('drop', { n: e.stack.length }); if (c.got >= c.n) { c.st = 2; this.pay(c.rew, c.x, 1.5, 5.4); this.meta.tot.cart++; this.fx('cart', c); } return true; } }
+    for (const q of this.pads) if (q.o && d2(e, q) < 3.6) { const need = z => q.o.find(x => x.p === z && x.got < x.n); p = this.take(e, need); if (p) { need(p).got++; this.paid[q.i] = q.o.map(x => x.got); this.fx('fly', { p, a: [e.x, y, e.z], b: [q.x, .3, q.z] }); this.fx('drop', { n: e.stack.length }); if (q.o.every(x => x.got >= x.n)) { this.meta.tot.ord = (this.meta.tot.ord || 0) + 1; this.pay(q.o.reduce((a, x) => a + x.n * this.price(x.p) * 1.3, 0), q.x, 1.5, q.z); this.apply(q.i); } return true; } }
+    if (this.cart && this.cart.st === 1 && d2(e, { x: this.cart.x, z: 4.5 }) < 3.4) { const c = this.cart; p = this.take(e, q => q === c.p && c.got < c.n); if (p) { c.got++; c.left = Math.min(CART_WAIT + this.pk.cart, c.left + CART_ADD); c.add = this.t; this.fx('fly', { p, a: [e.x, y, e.z], b: [c.x + 1, 1.2, 6] }); this.fx('drop', { n: e.stack.length }); if (c.got >= c.n) { c.st = 2; this.pay(c.rew, c.x, 1.5, 5.4); this.meta.tot.cart++; this.fx('cart', c); } return true; } }
     return false;
   }
   // السلة: هل الحاجة دي ليها مكان تروحه دلوقتي؟
@@ -813,7 +820,8 @@ class World {
       const cons = [];
       if (p in this.stock) { const have = this.stock[p] + (inc['m:' + p] || 0), room = this.mcap - have; if (room > 0) cons.push(['m', room, (want[p] > have ? 3 : 0) + 1.4 * (1 - have / this.mcap) + P[p].v * .035]); }
       for (const m of this.st) if (m && m.k === 'mac' && p in m.in) { const have = m.in[p] + (inc[m.i + ':' + p] || 0), room = m.cap - have; if (room > 0) cons.push([m.i, room, 1.5 * (1 - have / m.cap) + .9 + (have < 2 ? .8 : 0) - (m.out >= m.cap ? 2 : 0) + (wo.has(m.p) && m.out < m.cap ? 2 : 0)]); }
-      if (e.me) for (const q of this.pads) if (q.o) for (const x of q.o) if (x.p === p && x.got < x.n) cons.push(['o', x.n - x.got, 6]);
+      for (const q of this.pads) if (q.o) for (const x of q.o) if (x.p === p && x.got < x.n) cons.push(['o', x.n - x.got, e.me ? 6 : 4.2]);
+      if (this.cart && this.cart.st < 2 && this.cart.p === p && this.cart.got < this.cart.n) cons.push(['c', this.cart.n - this.cart.got, e.me ? 6.5 : 4.6]);
       for (const [to, room, sc] of cons) { const n = Math.min(av, cap, room), v = sc * (.45 + .55 * n / Math.min(cap, 6)) - dist * .05; if (v > bs) { bs = v; best = { s, p, to, n: Math.min(cap, room), st: 0, w: 0 }; } }
     }
     return best;
@@ -821,13 +829,13 @@ class World {
   spotOf(s, e) { if (s.k === 'mac') return { x: s.x + 1.8, z: s.z + 2.2 }; let b = null, d = 1e9; for (const q of s.slots) if (q.g > .75) { const v = d2(e, q) + (q.g < 1 ? 6 : 0); if (v < d) { d = v; b = q; } } return b; }
   brain(e, cap, sp, dt) {
     let j = e.job;
-    if (!j) { e.idle -= dt; if (e.idle > 0) { this.move(e, 0, 0, sp, dt); return; } if (e.stack.length) { const p = e.stack[0].p; const m = this.st.find(s => s && s.k === 'mac' && p in s.in && s.in[p] < s.cap); j = e.job = { p, st: 1, n: 0, w: 0, s: this.st[0], to: p in this.stock && (this.stock[p] < this.mcap || !m) ? 'm' : m ? m.i : 'm' }; } else j = e.job = this.pickJob(e, cap); if (!j) { e.idle = .5; return; } }
+    if (!j) { e.idle -= dt; if (e.idle > 0) { this.move(e, 0, 0, sp, dt); return; } if (e.stack.length) { const p = e.stack[0].p; const m = this.st.find(s => s && s.k === 'mac' && p in s.in && s.in[p] < s.cap); const po = this.pads.find(q => q.o && q.o.some(x => x.p === p && x.got < x.n)); const ca = this.cart && this.cart.st < 2 && this.cart.p === p && this.cart.got < this.cart.n; j = e.job = { p, st: 1, n: 0, w: 0, s: this.st[0], to: po ? 'o' : ca ? 'c' : p in this.stock && (this.stock[p] < this.mcap || !m) ? 'm' : m ? m.i : 'm' }; } else j = e.job = this.pickJob(e, cap); if (!j) { e.idle = .5; return; } }
     if (j.st === 0) {
       if (e.stack.length >= j.n) { j.st = 1; return; } const q = this.spotOf(j.s, e);
       if (!q || this.avail(j.s) === 0) { j.w += dt; if (e.stack.length ? j.w > .5 : j.w > 2) { if (e.stack.length) j.st = 1; else e.job = null; } }
       if (q) this.go(e, q.x, q.z, sp, dt, .5); else this.move(e, 0, 0, sp, dt); if (e.act <= 0 && this.tryPick(e, j.s, cap)) e.act = e.me ? .07 : .16;
     } else {
-      if (!e.stack.length) { e.job = null; return; } let x, z; if (j.to === 'm') { x = clamp(e.x, -1.6, 1.6); z = -1.5; } else if (j.to === 'o') { const q = this.pads.find(q => q.o && q.o.some(x => x.p === j.p && x.got < x.n)); if (!q) { e.job = null; return; } x = q.x; z = q.z; } else { const m = this.st[j.to]; x = m.x - 1.8; z = m.z + 2.1; }
+      if (!e.stack.length) { e.job = null; return; } let x, z; if (j.to === 'm') { x = clamp(e.x, -1.6, 1.6); z = -1.5; } else if (j.to === 'o') { const q = this.pads.find(q => q.o && q.o.some(x => x.p === j.p && x.got < x.n)); if (!q) { e.job = null; return; } x = q.x; z = q.z; } else if (j.to === 'c') { const cc = this.cart; if (!cc || cc.st >= 2 || cc.got >= cc.n) { e.job = null; return; } x = cc.x + 1; z = 5.2; } else { const m = this.st[j.to]; x = m.x - 1.8; z = m.z + 2.1; }
       if (this.go(e, x, z, sp, dt, .45)) { j.w += dt; if (j.w > (e.me ? 1.2 : 2.5)) { e.job = null; e.idle = .2; e.jam = (e.jam || 0) + 1; if (e.me && e.jam > 1) { e.stack.length = 0; e.idle = 1.5; e.jam = 0; } else if (e.jam > 2) { e.stack.pop(); e.jam = 1; } } } if (e.act <= 0 && this.tryDrop(e)) { e.act = e.me ? .07 : .16; j.w = 0; e.jam = 0; }
     }
   }
@@ -1868,6 +1876,7 @@ function overlay(t, dt) {
   if (mode !== 'home') {
     for (const l of W.lanes) if (l[0] && l[0].z < 3) { const c = l[0], [x, y] = pj(c.x, 2.25, c.z); bubble(x, y, c.want, ar(c.n - c.got), W.stock[c.want] ? '#dff5c4' : null); }
     if (W.cart && W.cart.st === 1) { const c = W.cart, [x, y] = pj(c.x + 1, 2.8, 6); bubble(x, y, c.p, ar(c.n - c.got), '#ffe08a'); cartTimer(x, y + 9 * u, c, u, t); }
+    if (mode === 'play') for (const st of W.st) { if (!st || W.t - st.born < .7) continue; const [x, y] = pj(st.x, 2.62, st.z); if (x < -70 || x > vw + 70 || y < 46 || y > vh + 40) continue; const nm = stName(W.L.s[st.i], W.n); ox.font = font(13.5 * u, 0); const bw = ox.measureText(nm).width + 15 * u, bh = 20 * u; ox.fillStyle = '#3a2015d0'; rr(ox, x - bw / 2, y - bh / 2, bw, bh, bh / 2); ox.fill(); ox.fillStyle = '#fff'; ox.fillText(nm, x, y + 1); }
     if (W.dog && mode === 'play' && !(W.ev && W.ev.k === 'zaffa')) dogTag(pj, u);
     evOverlay(ox, W, t, dt, vw, vh, u, pj, font, ar, { stormK, icons });
   } else if (W.lanes) for (const l of W.lanes) if (l[0] && l[0].z < 3) { const c = l[0], [x, y] = pj(c.x, 2.25, c.z); bubble(x, y, c.want, ar(c.n - c.got)); }
@@ -1909,11 +1918,22 @@ function evHud() {
   const e = mode === 'play' && W.ev, b = $('evb'); if (b.hidden !== !e) b.hidden = !e; if (!e) return; const x = { storm: e.st ? 'مدفون: ' + W.st.filter(s => s && s.bury > 0).length : '', boat: 'السمك: ' + e.got, tour: e.stops ? e.got + ' من ' + e.stops.length + ' صور' : '', dig: 'قطع: ' + e.got + ' من 4', camel: e.g && e.st ? 'بوابة ' + e.i + ' من ' + e.g.length : '', ducks: e.d ? 'رجع ' + e.got + ' من ' + e.d.length : '', camp: 'نار مولّعة: ' + (e.lit || 0) + ' من 4', zaffa: 'الإيقاع: ' + Math.round((e.acc || 0) * 100) + '٪', sale: 'بعت ' + e.got }[e.k];
   const n = EV[e.k].n, d = e.st ? ar(x) : 'لو عايز'; if ($('evn').textContent !== n) $('evn').textContent = n; if ($('evd').textContent !== d) $('evd').textContent = d; $('evt').style.width = Math.max(0, 1 - e.t / e.T) * 100 + '%';
 }
+const iconURLs = {};
+function iconURL(p) { if (!iconURLs[p]) { try { iconURLs[p] = icons[p].toDataURL(); } catch (e) { iconURLs[p] = ''; } } return iconURLs[p]; }
+let ordSig = '';
+function ordHud() {
+  const el = $('ordbar'); if (!el) return; const bits = [];
+  const c = W.cart;
+  if (c && c.st === 1) bits.push({ k: 'cart', p: c.p, n: c.n - c.got, t: Math.max(0, Math.ceil(c.left)) });
+  for (const q of W.pads || []) if (q.o) { const need = q.o.filter(x => x.got < x.n); if (need.length) bits.push({ k: 'ord', p: need[0].p, n: need.reduce((a, x) => a + x.n - x.got, 0), t: null }); }
+  const sig = bits.map(b => b.k + b.p + b.n + b.t).join('|'); if (sig === ordSig) return; ordSig = sig;
+  el.innerHTML = bits.map(b => `<div class="oc ${b.k}"><img src="${iconURL(b.p)}" alt=""><b>${ar(b.n)}</b>${b.t != null ? `<span>${ar(b.t)} ث</span>` : ''}</div>`).join('');
+}
 function hud(dt) {
   evHud();
   vis.cash += (W.cash - vis.cash) * Math.min(1, dt * 14); if (Math.abs(vis.cash - W.cash) < 1) vis.cash = W.cash; const c = num(vis.cash); if ($('cashv').textContent !== c) $('cashv').textContent = c; hudT -= dt; if (hudT > 0) return; hudT = .25;
   let d = 0; W.steps.forEach((s, i) => d += W.done.has(i) ? 1 : s.k === 'O' ? (W.paid[i] || []).reduce((a, b) => a + b, 0) / s.req.reduce((a, q) => a + q.n, 0) : (W.paid[i] || 0) / (W.costs[i] || 1)); $('gbar').style.width = d / W.steps.length * 100 + '%'; const st = starsFor(W.n, W.t); if ($('gstars').dataset.s != st) { $('gstars').dataset.s = st; $('gstars').innerHTML = [1, 2, 3].map(i => STAR(i <= st)).join(''); }
-  const b = Object.keys(W.boost).filter(k => W.boost[k] > 0).map(k => `<div>${BSHORT[k]} ${ar(Math.ceil(W.boost[k]))} ث</div>`).join(''); if ($('boosts').dataset.s !== b) { $('boosts').dataset.s = b; $('boosts').innerHTML = b; } binHud(); if (mode === 'play') { tips(); checkAch(); }
+  const b = Object.keys(W.boost).filter(k => W.boost[k] > 0).map(k => `<div>${BSHORT[k]} ${ar(Math.ceil(W.boost[k]))} ث</div>`).join(''); if ($('boosts').dataset.s !== b) { $('boosts').dataset.s = b; $('boosts').innerHTML = b; } binHud(); ordHud(); if (mode === 'play') { tips(); checkAch(); }
 }
 
 // ---------- الحلقة ----------
